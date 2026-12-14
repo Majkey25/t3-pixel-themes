@@ -3,17 +3,20 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://majkey25.github.io/t3-pixel-themes/">Play the animations</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip">Download all 12 themes</a> &nbsp; · &nbsp; <a href="#install">Install</a></strong>
+  <strong><a href="https://majkey25.github.io/t3-pixel-themes/">Play the animations</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/#christmas-village/dark/t3">Try the T3 Code simulator</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip">Download all 13 themes</a> &nbsp; · &nbsp; <a href="#install">Install</a></strong>
 </p>
 
-Twelve animated themes for [T3 Code](https://github.com/pingdotgg/t3code), each with a light and dark appearance. Watch the train cross the viaduct, follow a manta through the reef or work under a sky of falling code.
+Thirteen animated themes for [T3 Code](https://github.com/pingdotgg/t3code), each with a light and dark appearance. Watch the skaters under the bridge in Christmas Village, follow a manta through the reef or catch a silver Weimaraner chasing the mill cat.
 
 ## Gallery
 
-Select a picture to open that scene in motion. Switch between **Light** and **Dark**, turn on **Chat** to check a sample conversation or expand the artwork. Use the left and right arrow keys to browse.
+Select a picture to open that scene in motion. Switch between **Light** and **Dark** or expand the artwork. Use the left and right arrow keys to browse.
+
+Toggle **T3 Code** to see a simulated workspace with the actual theme files. Try the sidebar, terminal, code blocks and composer. Messages stay in memory in this tab. The simulator has no account connection or model backend. Copy the page URL to share the selected theme, appearance and view.
 
 | Theme | Light | Dark |
 | :--- | :---: | :---: |
+| **[Christmas Village](https://majkey25.github.io/t3-pixel-themes/#christmas-village/dark/t3)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-christmas-village.zip) | [![Christmas Village in light mode](assets/scenes/pixel-horizons-christmas-village-light.png)](https://majkey25.github.io/t3-pixel-themes/#christmas-village/light) | [![Christmas Village in dark mode](assets/scenes/pixel-horizons-christmas-village-dark.png)](https://majkey25.github.io/t3-pixel-themes/#christmas-village/dark) |
 | **[Windmill Meadow](https://majkey25.github.io/t3-pixel-themes/#windmill-meadow/light)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-windmill-meadow.zip) | [![Windmill Meadow in light mode](assets/scenes/pixel-horizons-windmill-meadow-light.png)](https://majkey25.github.io/t3-pixel-themes/#windmill-meadow/light) | [![Windmill Meadow in dark mode](assets/scenes/pixel-horizons-windmill-meadow-dark.png)](https://majkey25.github.io/t3-pixel-themes/#windmill-meadow/dark) |
 | **[Snowline Express](https://majkey25.github.io/t3-pixel-themes/#snowline-express/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-snowline-express.zip) | [![Snowline Express in light mode](assets/scenes/pixel-horizons-snowline-express-light.png)](https://majkey25.github.io/t3-pixel-themes/#snowline-express/light) | [![Snowline Express in dark mode](assets/scenes/pixel-horizons-snowline-express-dark.png)](https://majkey25.github.io/t3-pixel-themes/#snowline-express/dark) |
 | **[Sky Harbor](https://majkey25.github.io/t3-pixel-themes/#sky-harbor/light)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-sky-harbor.zip) | [![Sky Harbor in light mode](assets/scenes/pixel-horizons-sky-harbor-light.png)](https://majkey25.github.io/t3-pixel-themes/#sky-harbor/light) | [![Sky Harbor in dark mode](assets/scenes/pixel-horizons-sky-harbor-dark.png)](https://majkey25.github.io/t3-pixel-themes/#sky-harbor/dark) |
@@ -33,15 +36,16 @@ Select a picture to open that scene in motion. Switch between **Light** and **Da
 2. Copy the contents of the extracted `themes` folder into your [T3 Code themes directory](INSTALL.md). Back up matching files first. Keep each WebP beside its JSON. Matrix Afterimage and Pixel Quest Enhanced need only their JSON.
 3. Pick the theme in T3 Code settings and choose **Light** or **Dark**.
 
-The ten Pixel Horizons landscapes loop every 24 seconds. Both appearances live in the same file pair. With reduced motion enabled, the landscapes hold still and the terminal rain stops. The gallery uses the theme artwork and CSS in an isolated preview with a sample chat. Individual T3 Code versions and pane sizes can change the crop and controls.
+The eleven landscapes have 24-second background loops. The animals at Windmill Meadow follow a longer, independent animation. Both appearances live in the same file pair. With reduced motion enabled, the landscapes hold still and the terminal rain stops. The exact crop and controls can vary with your T3 Code version and pane size.
 
 [Installation and removal](INSTALL.md) · [SHA-256 checksums](https://majkey25.github.io/t3-pixel-themes/downloads/SHA256SUMS.txt) · [Theme files](themes/)
 
 ## Credits
 
-* [Majkey25](https://github.com/Majkey25) created the ten Pixel Horizons landscapes and the enhancements in the two adaptations.
+* [Majkey25](https://github.com/Majkey25) created the eleven Pixel Horizons landscapes and the enhancements in the two adaptations.
 * **Pixel Quest Enhanced** builds on [Pixel Quest by Jonathon Sherrouse](https://github.com/Jonathon-Sherrouse/t3code-pixel-quest), shared with permission.
 * **Matrix Afterimage** builds on [Neo’s Terminal 1999](https://t3themes.com/themes/neo-terminal-1999/) by [rgolbs](https://github.com/rgolbs).
+* The simulated workspace takes inspiration from the previews on [T3 Themes](https://t3themes.com/).
 * The gallery uses [Jersey 10](https://github.com/google/fonts/tree/main/ofl/jersey10) by Sarah Cadigan-Fried under the [SIL Open Font License](assets/OFL.txt).
 
 ## Build the gallery

@@ -164,6 +164,41 @@ nav .primary {
 #expand-art {
   margin-left: auto;
 }
+#hint {
+  color: var(--quiet);
+  font-size: 12px;
+}
+.player.simulation:not(.large),
+.player.simulation.large {
+  aspect-ratio: auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+}
+.player.simulation:not(.large) {
+  height: clamp(525px, 68dvh, 720px);
+}
+.player.simulation .screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.simulation iframe {
+  pointer-events: auto;
+}
+.simulation .tools {
+  position: static;
+  padding: 8px 10px;
+}
+@media (max-width: 610px) {
+  #hint {
+    font-size: 0;
+  }
+  #hint::after {
+    content: "Demo";
+    font-size: 12px;
+  }
+}
 .player.large {
   position: fixed;
   inset: 0;
@@ -373,13 +408,13 @@ dialog .primary {
   h1 {
     font-size: 48px;
   }
-  .player:not(.large) {
+  .player:not(.large, .simulation) {
     min-width: 0;
     aspect-ratio: 16/9;
     width: 100%;
     align-self: stretch;
   }
-  .player:not(.large) .screen {
+  .player:not(.large, .simulation) .screen {
     position: absolute;
     inset: 0;
     height: 100%;

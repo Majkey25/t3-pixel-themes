@@ -48,16 +48,17 @@ def build() -> None:
             film = src.with_suffix(".webp")
             with film.open("rb") as stream:
                 header = stream.read(12)
-            if header[:4] != b"RIFF" or header[8:] != b"WEBP":
+            if header[:4] != b"RIFF" or header[8:] != b"WEBP" or film.stat().st_size > 16 * 1024**2:
                 raise ValueError(f"Invalid background for {src.name}")
             members.append(film)
         packs[src.stem] = members
         files.extend(members)
 
-    if len(packs) != 12 or len(files) != 22 or set(THEMES.iterdir()) != set(files):
-        raise ValueError("Expected 12 themes and 10 companion files")
+    if len(packs) != 13 or len(files) != 24 or set(THEMES.iterdir()) != set(files):
+        raise ValueError("Expected 13 themes and 11 companion files")
     DOWNLOADS.mkdir(parents=True)
     for src in [ROOT / "index.html", ROOT / "gallery.css", ROOT / "gallery.js",
+                ROOT / "simulator.css", ROOT / "simulator.js",
                 *files, *(ROOT / "assets").rglob("*")]:
         if src.is_file():
             dest = SITE / src.relative_to(ROOT)

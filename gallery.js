@@ -1,8 +1,15 @@
+import { createSimulator } from "./simulator.js";
+
 const scenes = [
+  [
+    "christmas-village",
+    "Christmas Village",
+    "Ducks paddle under the stone bridge by day. At night, two skaters trace silver arcs on the ice below a tree strung with lights.",
+  ],
   [
     "windmill-meadow",
     "Windmill Meadow",
-    "A mill turns above a winding stream. At night, fireflies gather by the bridge and a cat waits on the doorstep.",
+    "A cat keeps watch on the mill step. Every so often, a silver Weimaraner races in from the right and the chase is on.",
   ],
   [
     "snowline-express",
@@ -75,6 +82,7 @@ let playing = !motion.matches;
 let mode = "light";
 let selected = 0;
 let expanded = false;
+let simulation = false;
 let current;
 let sheet;
 let request;
@@ -91,26 +99,25 @@ function icon(button, name, label) {
 
 // The theme runs on its own document so its root rules cannot style the gallery.
 const demo = frame.contentDocument;
-demo.head.innerHTML = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'">
-<style>
-  *{box-sizing:border-box}
-  body{margin:0;color:var(--app-theme-text);font:500 clamp(11px,2.1vw,19px)/1.4 system-ui,sans-serif}
-  main{height:100vh;overflow:hidden}
-  section{position:absolute;inset:0;display:grid;align-content:center;gap:3vh;width:min(64%,720px);margin:auto}
-  [data-user-message-bubble]{justify-self:end;padding:.55em .9em;background:var(--app-theme-message-surface);color:var(--app-theme-message-foreground)}
-  .chat-markdown{padding:5px 8px}
-  [data-slot=composer-host]{margin-top:3vh;padding:1em;border:1px solid var(--app-theme-border);background:var(--app-theme-input);color:var(--app-theme-placeholder)}
-  @media(max-width:540px){section{width:80%;bottom:32px} [data-slot=composer-host]{margin-top:0;padding:.6em}}
-</style>`;
-demo.body.innerHTML = `<main data-workspace-area="conversation">
-  <section>
-    <div data-timeline-row-kind="message" data-message-role="user" data-user-message-bubble>Did the build pass?</div>
-    <div data-timeline-row-kind="message" data-message-role="assistant"><div class="chat-markdown">All 24 tests passed.</div></div>
-    <div data-slot="composer-host">Ask anything. @ files, $ skills, / commands</div>
-  </section>
-</main>`;
-const chat = demo.querySelector("section");
-chat.remove();
+demo.documentElement.lang = "en";
+demo.head.innerHTML = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
+<link rel="stylesheet" href="simulator.css">`;
+demo.body.innerHTML = '<main data-workspace-area="conversation"></main>';
+const setSimulator = createSimulator(demo);
+
+function view(enabled) {
+  simulation = enabled;
+  setSimulator(enabled);
+  player.classList.toggle("simulation", enabled);
+  frame.tabIndex = enabled ? 0 : -1;
+  frame.title = enabled ? "T3 Code simulation with local demo messages" : "Animated wallpaper";
+  $("#overlay").setAttribute("aria-pressed", enabled);
+  $("#hint").hidden = !enabled;
+}
+
+function permalink() {
+  history.replaceState(null, "", "#" + scenes[selected].slug + "/" + mode + (simulation ? "/t3" : ""));
+}
 
 async function loadFilm(theme) {
   const controller = new AbortController();
@@ -219,7 +226,7 @@ function show(index, appearance, write = true) {
   selected = (index + scenes.length) % scenes.length;
   mode = appearance;
   const active = scenes[selected];
-  if (write) history.replaceState(null, "", "#" + active.slug + "/" + mode);
+  if (write) permalink();
   $("#poster").src = poster(active);
   $("#poster").alt = active.name + ", " + mode + " wallpaper";
   $("#name").textContent = active.name;
@@ -256,7 +263,8 @@ for (const [index, scene] of scenes.entries()) {
 }
 
 function restore() {
-  const [slug, appearance] = location.hash.slice(1).split("/");
+  const [slug, appearance, context] = location.hash.slice(1).split("/");
+  view(context === "t3");
   const i = scenes.findIndex((s) => s.slug === slug);
   show(
     Math.max(0, i),
@@ -294,10 +302,12 @@ $("#forward").onclick = () => show(selected + 1, mode);
 document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => show(selected, b.dataset.mode)));
 $("#motion").onclick = () => play(!playing);
 $("#overlay").onclick = () => {
-  if (chat.isConnected) chat.remove();
-  else demo.querySelector("main").append(chat);
-  $("#overlay").setAttribute("aria-pressed", chat.isConnected);
+  view(!simulation);
+  permalink();
 };
+demo.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && expanded) expand();
+});
 $("#expand-art").onclick = expand;
 $("#install").onclick = () => $("dialog").showModal();
 window.addEventListener("keydown", (event) => {

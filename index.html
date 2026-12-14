@@ -6,7 +6,7 @@
     <title>Pixel Horizons | Animated themes for T3 Code</title>
     <meta
       name="description"
-      content="Explore 12 animated pixel art themes for T3 Code by Majkey25. Preview the actual light and dark wallpapers, then download your favorites."
+      content="Try 13 animated pixel art themes by Majkey25 in a T3 Code simulator. Explore light and dark scenes and download your favorites."
     />
     <meta name="theme-color" content="#13161d" />
     <meta
@@ -57,25 +57,22 @@
           <div class="screen">
             <img
               id="poster"
-              src="assets/scenes/pixel-horizons-windmill-meadow-light.png"
-              alt="Windmill Meadow"
+              src="assets/scenes/pixel-horizons-christmas-village-light.png"
+              alt="Christmas Village"
               width="384"
               height="216"
               fetchpriority="high"
             />
-            <iframe
-              title="Animated wallpaper and optional sample chat"
-              tabindex="-1"
-              sandbox="allow-same-origin"
-            ></iframe>
+            <iframe title="Animated wallpaper" tabindex="-1" sandbox="allow-same-origin"></iframe>
           </div>
           <div class="tools">
             <button id="motion" aria-label="Pause animation" title="Pause animation">
               <svg><use href="#pause" /></svg>
             </button>
-            <button id="overlay" aria-pressed="false" title="Toggle sample chat">
-              <svg><use href="#chat" /></svg>Chat
+            <button id="overlay" aria-pressed="false" title="Toggle T3 Code simulation">
+              <svg><use href="#chat" /></svg>T3 Code
             </button>
+            <span id="hint" hidden>Simulation · Local messages only</span>
             <button id="expand-art" aria-label="Expand preview" title="Expand preview">
               <svg><use href="#expand" /></svg>
             </button>
@@ -83,7 +80,7 @@
         </div>
         <div class="details">
           <div class="sequence">
-            <span id="counter">01 / 12</span
+            <span id="counter">01 / 13</span
             ><button aria-label="Previous theme" id="previous">
               <svg><use href="#prev" /></svg></button
             ><button aria-label="Next theme" id="forward">
@@ -91,10 +88,10 @@
             </button>
           </div>
           <div class="story" aria-live="polite">
-            <h1 id="name">Windmill Meadow</h1>
+            <h1 id="name">Christmas Village</h1>
             <p id="description">
-              A mill turns above a winding stream. At night, fireflies gather by the bridge and a cat waits
-              on the doorstep.
+              Ducks paddle under the stone bridge by day. At night, two skaters trace silver arcs on the ice
+              below a tree strung with lights.
             </p>
           </div>
           <div class="modes" role="group" aria-label="Appearance">
@@ -105,7 +102,7 @@
               <svg><use href="#moon" /></svg>Dark
             </button>
           </div>
-          <a class="primary" id="single" href="downloads/pixel-horizons-windmill-meadow.zip" download
+          <a class="primary" id="single" href="downloads/pixel-horizons-christmas-village.zip" download
             ><svg><use href="#download" /></svg>Download theme</a
           >
           <p id="error" role="status" hidden></p>
