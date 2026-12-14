@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Pixel Horizons | Animated themes for T3 Code</title>
+    <meta
+      name="description"
+      content="Explore 12 animated pixel art themes for T3 Code by Majkey25. Preview the actual light and dark wallpapers, then download your favorites."
+    />
+    <meta name="theme-color" content="#13161d" />
+    <meta
+      property="og:image"
+      content="https://majkey25.github.io/t3-pixel-themes/assets/scenes/pixel-horizons-windmill-meadow-dark.png"
+    />
+    <link rel="icon" href="assets/mark.svg" />
+    <link rel="preload" href="assets/Jersey10-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="gallery.css" />
+    <script type="module" src="gallery.js"></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display: none">
+      <symbol id="sun" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+      </symbol>
+      <symbol id="moon" viewBox="0 0 24 24">
+        <path d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z" />
+      </symbol>
+      <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></symbol>
+      <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" /></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z" /></symbol>
+      <symbol id="chat" viewBox="0 0 24 24"><path d="M4 18v-1H3V5h18v12H9l-5 4zm4-9h8m-8 4h5" /></symbol>
+      <symbol id="prev" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19" /></symbol>
+      <symbol id="code" viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 4l-4 16" /></symbol>
+    </svg>
+    <header>
+      <a class="brand" href="./"
+        ><img src="assets/mark.svg" alt="" width="43" height="43" />Pixel Horizons</a
+      >
+      <nav aria-label="Resources">
+        <button id="install">How to install</button>
+        <a href="https://github.com/Majkey25/t3-pixel-themes"
+          ><svg><use href="#code" /></svg>GitHub</a
+        >
+        <a class="primary" href="downloads/pixel-horizons.zip" download
+          ><svg><use href="#download" /></svg>Download all</a
+        >
+      </nav>
+    </header>
+    <main>
+      <section class="feature" aria-label="Theme preview">
+        <div class="player" id="player">
+          <div class="screen">
+            <img
+              id="poster"
+              src="assets/scenes/pixel-horizons-windmill-meadow-light.png"
+              alt="Windmill Meadow"
+              width="384"
+              height="216"
+              fetchpriority="high"
+            />
+            <iframe
+              title="Animated wallpaper and optional sample chat"
+              tabindex="-1"
+              sandbox="allow-same-origin"
+            ></iframe>
+          </div>
+          <div class="tools">
+            <button id="motion" aria-label="Pause animation" title="Pause animation">
+              <svg><use href="#pause" /></svg>
+            </button>
+            <button id="overlay" aria-pressed="false" title="Toggle sample chat">
+              <svg><use href="#chat" /></svg>Chat
+            </button>
+            <button id="expand-art" aria-label="Expand preview" title="Expand preview">
+              <svg><use href="#expand" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="details">
+          <div class="sequence">
+            <span id="counter">01 / 12</span
+            ><button aria-label="Previous theme" id="previous">
+              <svg><use href="#prev" /></svg></button
+            ><button aria-label="Next theme" id="forward">
+              <svg><use href="#next" /></svg>
+            </button>
+          </div>
+          <div class="story" aria-live="polite">
+            <h1 id="name">Windmill Meadow</h1>
+            <p id="description">
+              A mill turns above a winding stream. At night, fireflies gather by the bridge and a cat waits
+              on the doorstep.
+            </p>
+          </div>
+          <div class="modes" role="group" aria-label="Appearance">
+            <button aria-pressed="true" data-mode="light">
+              <svg><use href="#sun" /></svg>Light
+            </button>
+            <button aria-pressed="false" data-mode="dark">
+              <svg><use href="#moon" /></svg>Dark
+            </button>
+          </div>
+          <a class="primary" id="single" href="downloads/pixel-horizons-windmill-meadow.zip" download
+            ><svg><use href="#download" /></svg>Download theme</a
+          >
+          <p id="error" role="status" hidden></p>
+        </div>
+      </section>
+      <section class="library" aria-labelledby="gallery-title">
+        <h2 id="gallery-title">Themes for T3 Code</h2>
+        <div id="grid"></div>
+        <noscript
+          >Turn on JavaScript for animated previews or
+          <a href="downloads/pixel-horizons.zip">download all themes</a>.</noscript
+        >
+      </section>
+    </main>
+    <footer>
+      <span>Made by <a href="https://github.com/Majkey25">Majkey25</a></span>
+      <a href="https://github.com/Majkey25/t3-pixel-themes#credits">Credits and source</a>
+    </footer>
+    <dialog aria-labelledby="install-title">
+      <form method="dialog">
+        <button aria-label="Close instructions" autofocus>
+          <svg><use href="#close" /></svg>
+        </button>
+      </form>
+      <h2 id="install-title">Install in T3 Code</h2>
+      <ol>
+        <li>Unzip one theme or the full collection.</li>
+        <li>
+          Open your T3 Code themes folder. The default is <code>~/.t3/userdata/themes</code>. If you use a
+          custom profile, ask your T3 agent for its <code>themesDir</code>.
+        </li>
+        <li>
+          Back up matching files. Copy the contents of the extracted <code>themes</code> folder there. Keep
+          each WebP next to its JSON with the original name.
+        </li>
+        <li>
+          In T3 Code settings, choose the theme and select Light or Dark. If you see a still image, check
+          your reduced motion preference.
+        </li>
+      </ol>
+      <p>Matrix Afterimage and Pixel Quest Enhanced need only their JSON files.</p>
+      <a class="primary" href="downloads/pixel-horizons.zip" download
+        ><svg><use href="#download" /></svg>Download all themes</a
+      >
+    </dialog>
+  </body>
+</html>
