@@ -253,6 +253,8 @@ async function load(active) {
     if (controller.signal.aborted) return;
     $("#error").textContent = "The live preview could not load. Showing a still instead.";
     $("#error").hidden = false;
+  } finally {
+    if (request === controller) request = null;
   }
 }
 
@@ -276,6 +278,8 @@ function show(index, appearance, write = true) {
     tile.setAttribute("aria-pressed", i === selected);
     tile.firstChild.src = poster(s);
   });
+  // Both appearances share one definition. The pending load renders the latest mode.
+  if (old === active && request) return;
   if (!current || old !== active || current.id !== active.id) load(active);
   else render();
 }
