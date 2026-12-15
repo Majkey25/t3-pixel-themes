@@ -54,8 +54,8 @@ def build() -> None:
         packs[src.stem] = members
         files.extend(members)
 
-    if len(packs) != 13 or len(files) != 24 or set(THEMES.iterdir()) != set(files):
-        raise ValueError("Expected 13 themes and 11 companion files")
+    if len(packs) != 20 or len(files) != 38 or set(THEMES.iterdir()) != set(files):
+        raise ValueError("Expected 20 themes and 18 companion files")
     DOWNLOADS.mkdir(parents=True)
     for src in [ROOT / "index.html", ROOT / "gallery.css", ROOT / "gallery.js",
                 ROOT / "simulator.css", ROOT / "simulator.js",

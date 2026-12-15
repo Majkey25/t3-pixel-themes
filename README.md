@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://majkey25.github.io/t3-pixel-themes/">Play the animations</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/#christmas-village/dark/t3">Try the T3 Code simulator</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip">Download all 13 themes</a> &nbsp; · &nbsp; <a href="#install">Install</a></strong>
+  <strong><a href="https://majkey25.github.io/t3-pixel-themes/">Play the animations</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/#cloudwake/dark/t3">Try the T3 Code simulator</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip">Download all 20 themes</a> &nbsp; · &nbsp; <a href="#install">Install</a></strong>
 </p>
 
-Thirteen animated themes for [T3 Code](https://github.com/pingdotgg/t3code), each with a light and dark appearance. Watch the skaters under the bridge in Christmas Village, follow a manta through the reef or catch a silver Weimaraner chasing the mill cat.
+Twenty animated themes for [T3 Code](https://github.com/pingdotgg/t3code), each with light and dark artwork. Browse by mood, from a sleepy bookshop in the rain to a rally run above a stormy bay. Look for the lighthouse keeper when the whale passes in Cloudwake.
 
 ## Gallery
 
@@ -16,6 +16,13 @@ Toggle **T3 Code** to see a simulated workspace with the actual theme files. Try
 
 | Theme | Light | Dark |
 | :--- | :---: | :---: |
+| **[Cloudwake](https://majkey25.github.io/t3-pixel-themes/#cloudwake/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-cloudwake.zip) | [![Cloudwake in light mode](assets/scenes/pixel-horizons-cloudwake-light.png)](https://majkey25.github.io/t3-pixel-themes/#cloudwake/light) | [![Cloudwake in dark mode](assets/scenes/pixel-horizons-cloudwake-dark.png)](https://majkey25.github.io/t3-pixel-themes/#cloudwake/dark) |
+| **[Bookshop Rain](https://majkey25.github.io/t3-pixel-themes/#bookshop-rain/light)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-bookshop-rain.zip) | [![Bookshop Rain in light mode](assets/scenes/pixel-horizons-bookshop-rain-light.png)](https://majkey25.github.io/t3-pixel-themes/#bookshop-rain/light) | [![Bookshop Rain in dark mode](assets/scenes/pixel-horizons-bookshop-rain-dark.png)](https://majkey25.github.io/t3-pixel-themes/#bookshop-rain/dark) |
+| **[Dragon Pass](https://majkey25.github.io/t3-pixel-themes/#dragon-pass/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-dragon-pass.zip) | [![Dragon Pass in light mode](assets/scenes/pixel-horizons-dragon-pass-light.png)](https://majkey25.github.io/t3-pixel-themes/#dragon-pass/light) | [![Dragon Pass in dark mode](assets/scenes/pixel-horizons-dragon-pass-dark.png)](https://majkey25.github.io/t3-pixel-themes/#dragon-pass/dark) |
+| **[Port Aster](https://majkey25.github.io/t3-pixel-themes/#port-aster/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-port-aster.zip) | [![Port Aster in light mode](assets/scenes/pixel-horizons-port-aster-light.png)](https://majkey25.github.io/t3-pixel-themes/#port-aster/light) | [![Port Aster in dark mode](assets/scenes/pixel-horizons-port-aster-dark.png)](https://majkey25.github.io/t3-pixel-themes/#port-aster/dark) |
+| **[Pearl Abyss](https://majkey25.github.io/t3-pixel-themes/#pearl-abyss/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-pearl-abyss.zip) | [![Pearl Abyss in light mode](assets/scenes/pixel-horizons-pearl-abyss-light.png)](https://majkey25.github.io/t3-pixel-themes/#pearl-abyss/light) | [![Pearl Abyss in dark mode](assets/scenes/pixel-horizons-pearl-abyss-dark.png)](https://majkey25.github.io/t3-pixel-themes/#pearl-abyss/dark) |
+| **[Tempest Run](https://majkey25.github.io/t3-pixel-themes/#tempest-run/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-tempest-run.zip) | [![Tempest Run in light mode](assets/scenes/pixel-horizons-tempest-run-light.png)](https://majkey25.github.io/t3-pixel-themes/#tempest-run/light) | [![Tempest Run in dark mode](assets/scenes/pixel-horizons-tempest-run-dark.png)](https://majkey25.github.io/t3-pixel-themes/#tempest-run/dark) |
+| **[Jelly Nook](https://majkey25.github.io/t3-pixel-themes/#jelly-nook/light)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-jelly-nook.zip) | [![Jelly Nook in light mode](assets/scenes/pixel-horizons-jelly-nook-light.png)](https://majkey25.github.io/t3-pixel-themes/#jelly-nook/light) | [![Jelly Nook in dark mode](assets/scenes/pixel-horizons-jelly-nook-dark.png)](https://majkey25.github.io/t3-pixel-themes/#jelly-nook/dark) |
 | **[Christmas Village](https://majkey25.github.io/t3-pixel-themes/#christmas-village/dark/t3)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-christmas-village.zip) | [![Christmas Village in light mode](assets/scenes/pixel-horizons-christmas-village-light.png)](https://majkey25.github.io/t3-pixel-themes/#christmas-village/light) | [![Christmas Village in dark mode](assets/scenes/pixel-horizons-christmas-village-dark.png)](https://majkey25.github.io/t3-pixel-themes/#christmas-village/dark) |
 | **[Windmill Meadow](https://majkey25.github.io/t3-pixel-themes/#windmill-meadow/light)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-windmill-meadow.zip) | [![Windmill Meadow in light mode](assets/scenes/pixel-horizons-windmill-meadow-light.png)](https://majkey25.github.io/t3-pixel-themes/#windmill-meadow/light) | [![Windmill Meadow in dark mode](assets/scenes/pixel-horizons-windmill-meadow-dark.png)](https://majkey25.github.io/t3-pixel-themes/#windmill-meadow/dark) |
 | **[Snowline Express](https://majkey25.github.io/t3-pixel-themes/#snowline-express/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-snowline-express.zip) | [![Snowline Express in light mode](assets/scenes/pixel-horizons-snowline-express-light.png)](https://majkey25.github.io/t3-pixel-themes/#snowline-express/light) | [![Snowline Express in dark mode](assets/scenes/pixel-horizons-snowline-express-dark.png)](https://majkey25.github.io/t3-pixel-themes/#snowline-express/dark) |
@@ -36,13 +43,23 @@ Toggle **T3 Code** to see a simulated workspace with the actual theme files. Try
 2. Copy the contents of the extracted `themes` folder into your [T3 Code themes directory](INSTALL.md). Back up matching files first. Keep each WebP beside its JSON. Matrix Afterimage and Pixel Quest Enhanced need only their JSON.
 3. Pick the theme in T3 Code settings and choose **Light** or **Dark**.
 
-The eleven landscapes have 24-second background loops. The animals at Windmill Meadow follow a longer, independent animation. Both appearances live in the same file pair. With reduced motion enabled, the landscapes hold still and the terminal rain stops. The exact crop and controls can vary with your T3 Code version and pane size.
+The eighteen landscapes have 24-second background loops. The animals at Windmill Meadow follow a longer, independent animation. Both appearances live in the same file pair. With reduced motion enabled, the landscapes hold still and the terminal rain stops. The exact crop and controls can vary with your T3 Code version and pane size.
 
 [Installation and removal](INSTALL.md) · [SHA-256 checksums](https://majkey25.github.io/t3-pixel-themes/downloads/SHA256SUMS.txt) · [Theme files](themes/)
 
+## Split views
+
+Try opening Files to the right of a conversation. The right pane covers the edge of the scene while the chat reflows. In Windmill Meadow, the bridge stays in place and the mill can disappear behind the panel. If the mill slides into the chat, update the JSON as well as the WebP.
+
+| Older release | Current release |
+| :---: | :---: |
+| ![The mill moves left as the chat narrows](assets/split-legacy.png) | ![The bridge stays put when the right pane opens](assets/split-current.png) |
+
+These crops use the same window and sample messages in the T3 Code demo, with reduced motion enabled.
+
 ## Credits
 
-* [Majkey25](https://github.com/Majkey25) created the eleven Pixel Horizons landscapes and the enhancements in the two adaptations.
+* [Majkey25](https://github.com/Majkey25) created the eighteen Pixel Horizons landscapes and the enhancements in the two adaptations.
 * **Pixel Quest Enhanced** builds on [Pixel Quest by Jonathon Sherrouse](https://github.com/Jonathon-Sherrouse/t3code-pixel-quest), shared with permission.
 * **Matrix Afterimage** builds on [Neo’s Terminal 1999](https://t3themes.com/themes/neo-terminal-1999/) by [rgolbs](https://github.com/rgolbs).
 * The simulated workspace takes inspiration from the previews on [T3 Themes](https://t3themes.com/).

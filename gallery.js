@@ -2,6 +2,41 @@ import { createSimulator } from "./simulator.js";
 
 const scenes = [
   [
+    "cloudwake",
+    "Cloudwake",
+    "A humpback glides through a sea of clouds. On a floating island, the lighthouse keeper watches its glowing fins pass the falls.",
+  ],
+  [
+    "bookshop-rain",
+    "Bookshop Rain",
+    "A cat dozes over the books while the coffee steams. Through rain on the windows, a tram rolls past the shop.",
+  ],
+  [
+    "dragon-pass",
+    "Dragon Pass",
+    "A long dragon threads the mist around a mountain shrine. Follow its mane along the ridgeline as the lanterns come on.",
+  ],
+  [
+    "port-aster",
+    "Port Aster",
+    "A courier skims the launch towers of a coastal spaceport. Across the water, the rings of a giant planet catch the sunset.",
+  ],
+  [
+    "pearl-abyss",
+    "Pearl Abyss",
+    "Below the sunlit shallows, great jellyfish drift through a city of glass domes. At night, their bells light the deep.",
+  ],
+  [
+    "tempest-run",
+    "Tempest Run",
+    "A red rally car takes the coastal road through a storm. Watch the tires kick spray into the light above the bay.",
+  ],
+  [
+    "jelly-nook",
+    "Jelly Nook",
+    "Seven jellyfish bob in a sunlit cove. One wears a little blossom, another naps, and two tiny hearts float up between them.",
+  ],
+  [
     "christmas-village",
     "Christmas Village",
     "Ducks paddle under the stone bridge by day. At night, two skaters trace silver arcs on the ice below a tree strung with lights.",
@@ -262,6 +297,28 @@ for (const [index, scene] of scenes.entries()) {
   gallery.append(button);
 }
 
+const moods = {
+  "Cozy": ["jelly-nook", "bookshop-rain", "christmas-village", "windmill-meadow", "amber-orchard", "snowline-express"],
+  "Calm": ["cloudwake", "jelly-nook", "bookshop-rain", "pearl-abyss", "windmill-meadow", "aurora-watch", "glass-reef", "amber-orchard"],
+  "Epic": ["cloudwake", "dragon-pass", "port-aster", "sky-harbor", "prism-rift"],
+  "Fantasy": ["dragon-pass", "pearl-abyss", "pixel-quest-enhanced", "prism-rift", "sky-harbor"],
+  "Sci-fi": ["port-aster", "lunar-relay", "matrix-afterimage", "signal-city"],
+  "Thrill": ["tempest-run", "ember-foundry", "signal-city", "matrix-afterimage", "dragon-pass"],
+};
+for (const mood of ["All", ...Object.keys(moods)]) {
+  const button = document.createElement("button");
+  button.textContent = mood;
+  button.setAttribute("aria-pressed", mood === "All");
+  button.onclick = () => {
+    for (const other of $("#moods").children) other.setAttribute("aria-pressed", other === button);
+    scenes.forEach(({ slug }, index) => {
+      gallery.children[index].hidden = mood !== "All" && !moods[mood].includes(slug);
+    });
+    $("#matches").textContent = gallery.querySelectorAll(":not([hidden]).tile").length + " themes";
+  };
+  $("#moods").append(button);
+}
+
 function restore() {
   const [slug, appearance, context] = location.hash.slice(1).split("/");
   view(context === "t3");
@@ -297,8 +354,15 @@ function expand() {
   for (const el of document.querySelectorAll("header,.details,.library,footer")) el.inert = expanded;
   $("#expand-art").focus({ preventScroll: true });
 }
-$("#previous").onclick = () => show(selected - 1, mode);
-$("#forward").onclick = () => show(selected + 1, mode);
+function step(direction) {
+  let index = selected;
+  do {
+    index = (index + direction + scenes.length) % scenes.length;
+  } while (gallery.children[index].hidden && index !== selected);
+  show(index, mode);
+}
+$("#previous").onclick = () => step(-1);
+$("#forward").onclick = () => step(1);
 document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => show(selected, b.dataset.mode)));
 $("#motion").onclick = () => play(!playing);
 $("#overlay").onclick = () => {
@@ -313,8 +377,8 @@ $("#install").onclick = () => $("dialog").showModal();
 window.addEventListener("keydown", (event) => {
   if ($("dialog").open || event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.key === "Escape" && expanded) expand();
-  if (event.key === "ArrowLeft") show(selected - 1, mode);
-  if (event.key === "ArrowRight") show(selected + 1, mode);
+  if (event.key === "ArrowLeft") step(-1);
+  if (event.key === "ArrowRight") step(1);
 });
 motion.addEventListener("change", () => play(!motion.matches));
 window.addEventListener("hashchange", restore);

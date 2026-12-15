@@ -292,6 +292,34 @@ dialog p {
 .library {
   margin: clamp(28px, 3vw, 48px) 0;
 }
+.shelf,
+#moods {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.shelf {
+  justify-content: space-between;
+  gap: 12px;
+}
+#moods button {
+  color: var(--quiet);
+  border: 1px solid var(--line);
+  padding: 0 11px;
+}
+#moods button[aria-pressed="true"] {
+  color: #281b16;
+  border-color: var(--gold);
+  background: var(--gold);
+}
+#matches {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.tile[hidden] {
+  display: none;
+}
 #grid {
   margin-top: 23px;
   display: grid;

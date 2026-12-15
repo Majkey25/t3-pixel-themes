@@ -6,7 +6,7 @@
     <title>Pixel Horizons | Animated themes for T3 Code</title>
     <meta
       name="description"
-      content="Try 13 animated pixel art themes by Majkey25 in a T3 Code simulator. Explore light and dark scenes and download your favorites."
+      content="Try 20 animated pixel art themes by Majkey25 in a T3 Code simulator. Explore light and dark scenes and download your favorites."
     />
     <meta name="theme-color" content="#13161d" />
     <meta
@@ -16,7 +16,8 @@
     <link rel="icon" href="assets/mark.svg" />
     <link rel="preload" href="assets/Jersey10-Regular.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="gallery.css" />
-    <script type="module" src="gallery.js"></script>
+    <link rel="modulepreload" href="simulator.js" />
+    <script type="module" src="gallery.js" blocking="render"></script>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display: none">
@@ -57,10 +58,10 @@
           <div class="screen">
             <img
               id="poster"
-              src="assets/scenes/pixel-horizons-christmas-village-light.png"
-              alt="Christmas Village"
-              width="384"
-              height="216"
+              src="assets/scenes/pixel-horizons-cloudwake-light.png"
+              alt="Cloudwake"
+              width="512"
+              height="288"
               fetchpriority="high"
             />
             <iframe title="Animated wallpaper" tabindex="-1" sandbox="allow-same-origin"></iframe>
@@ -80,7 +81,7 @@
         </div>
         <div class="details">
           <div class="sequence">
-            <span id="counter">01 / 13</span
+            <span id="counter">01 / 20</span
             ><button aria-label="Previous theme" id="previous">
               <svg><use href="#prev" /></svg></button
             ><button aria-label="Next theme" id="forward">
@@ -88,10 +89,9 @@
             </button>
           </div>
           <div class="story" aria-live="polite">
-            <h1 id="name">Christmas Village</h1>
+            <h1 id="name">Cloudwake</h1>
             <p id="description">
-              Ducks paddle under the stone bridge by day. At night, two skaters trace silver arcs on the ice
-              below a tree strung with lights.
+              A humpback glides through a sea of clouds. On a floating island, the lighthouse keeper watches its glowing fins pass the falls.
             </p>
           </div>
           <div class="modes" role="group" aria-label="Appearance">
@@ -102,14 +102,18 @@
               <svg><use href="#moon" /></svg>Dark
             </button>
           </div>
-          <a class="primary" id="single" href="downloads/pixel-horizons-christmas-village.zip" download
+          <a class="primary" id="single" href="downloads/pixel-horizons-cloudwake.zip" download
             ><svg><use href="#download" /></svg>Download theme</a
           >
           <p id="error" role="status" hidden></p>
         </div>
       </section>
       <section class="library" aria-labelledby="gallery-title">
-        <h2 id="gallery-title">Themes for T3 Code</h2>
+        <div class="shelf">
+          <h2 id="gallery-title">Themes for T3 Code</h2>
+          <div id="moods" role="group" aria-label="Filter gallery by mood"></div>
+          <span id="matches" role="status"></span>
+        </div>
         <div id="grid"></div>
         <noscript
           >Turn on JavaScript for animated previews or
