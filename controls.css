@@ -99,3 +99,44 @@
   max-width:100%;flex-wrap:wrap;gap:4px 10px;margin-inline-start:auto;
   & [data-slot=button]{max-width:100%;height:auto;min-height:28px;white-space:normal;overflow-wrap:anywhere}
 }
+
+/* Allow a little space between turns within T3's vertical gutter. */
+[data-testid=timeline-minimap]{container-type:size}
+[data-testid=timeline-minimap] :has(>button>[data-minimap-strip]){
+  --ph-span:34px;
+  height:min(var(--ph-span),max(4rem,100cqh - 14.75rem))!important;
+  &:has(>button>:nth-child(4 of [data-minimap-strip])){--ph-span:72px}
+  &:has(>button>:nth-child(7 of [data-minimap-strip])){--ph-span:140px}
+  &:has(>button>:nth-child(12 of [data-minimap-strip])){--ph-span:224px}
+  &:has(>button>:nth-child(19 of [data-minimap-strip])){--ph-span:336px}
+  &:has(>button>:nth-child(27 of [data-minimap-strip])){--ph-span:456px}
+  &:has(>button>:nth-child(38 of [data-minimap-strip])){--ph-span:100cqh}
+}
+
+/* T3 positions the turns and owns the hit target. The dot stays round even during audio. */
+[data-testid=timeline-minimap] button:has(>[data-minimap-strip]){
+  container-type:size;
+  &>[data-minimap-strip]{
+    --ph-dot:4px;
+    --ph-width:var(--ph-dot);
+    scale:none!important;transition:none;transform-origin:center;
+    width:var(--ph-width);height:var(--ph-dot);max-width:none;left:calc(6px - var(--ph-width)/2);
+    border-radius:var(--ph-radius);background:var(--app-theme-muted-foreground);
+    box-shadow:0 0 0 1px var(--app-theme-surface);
+    &::after{content:none}
+    &[data-in-view=true]{--ph-width:9px;background:var(--app-theme-accent)}
+    &[class*="scale-x-100"]{
+      --ph-width:10px;background:var(--app-theme-foreground);z-index:1;
+      &::before,&::after{
+        content:"";position:absolute;inset:auto auto 50% 14px;translate:0 50%;
+        width:22px;height:22px;border-radius:var(--ph-small);opacity:1;transition:none
+      }
+      &::before{background:var(--app-theme-accent);box-shadow:0 0 0 1px var(--app-theme-surface)}
+      &::after{background:var(--app-theme-accent-foreground);mask:var(--mm-g,var(--mm-g1)) center/16px 16px no-repeat}
+    }
+  }
+  &>[data-minimap-strip]~span:not([data-minimap-strip]){left:42px}
+  @supports (width:calc(1px * sibling-count())){
+    &>[data-minimap-strip]{--ph-dot:clamp(2px,round(down,calc(100cqh / max(1,sibling-count() - 1) - 3px),1px),5px)}
+  }
+}
