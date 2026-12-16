@@ -67,4 +67,17 @@ These crops use the same window and sample messages in the T3 Code demo, with re
 
 ## Build the gallery
 
+To check a download, choose the exact ZIP you downloaded in `SHA256SUMS.txt`. A single theme and the full collection have different hashes even when they include the same scene.
+
+```mermaid
+flowchart TD
+    Source["Theme files and artwork"] --> Build["Check collection with build.py"]
+    Build --> Gallery["Static gallery in _site"]
+    Build --> ZIP["Package downloads"]
+    ZIP --> Test["Read back and test ZIP entries"]
+    Test --> Hash["SHA256SUMS.txt"]
+```
+
+[The build script](build.py) checks the archives. [The gallery](gallery.js) previews the scenes. If a landscape installs without its artwork, compare the extracted folder with [the installation guide](INSTALL.md) and check that the JSON and WebP stayed together.
+
 Run `python3 build.py` with Python 3.10 or later in a clean checkout. On Windows, use `py build.py`. The build checks the collection, copies the static site to `_site/` and packages the downloads with their checksums. GitHub Pages serves that output. The site has no runtime dependencies outside this repository.
