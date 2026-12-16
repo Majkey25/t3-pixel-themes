@@ -133,7 +133,7 @@
     scale:none!important;transition:none;
     width:var(--ph-width);height:var(--ph-dot);max-width:none;left:max(1px,6px - var(--ph-width)/2);
     border-radius:var(--ph-radius);background:var(--app-theme-muted-foreground);
-    box-shadow:0 0 0 1px var(--app-theme-surface);
+    box-shadow:none;
     &::before,&::after{content:none}
     &[data-in-view=true]{--ph-width:calc(var(--ph-dot) + 4px);background:var(--app-theme-accent)}
     &[class~="scale-x-100"]{--ph-width:calc(var(--ph-dot) + 8px);background:var(--app-theme-text,var(--foreground))}
