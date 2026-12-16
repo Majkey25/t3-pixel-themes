@@ -48,7 +48,16 @@
   color:var(--app-theme-muted-foreground);overflow-wrap:anywhere
 }
 :is([data-message-role],[data-timeline-row-kind=assistant-meta])>div>div.flex.tabular-nums{flex-wrap:wrap;row-gap:2px}
-:is([data-chat-thread-status-line],[data-thread-now-line],[data-composer-sync-status]){margin:0 auto 5px}
+/* Match the editor's width setting. Leave room for actions when the title is long. */
+:is([data-chat-thread-status-line],[data-thread-now-line],[data-composer-sync-status]){
+  max-width:min(100%,var(--chat-content-max-width,46rem));margin:4px auto 6px;
+  &>.truncate{min-width:0}
+  &>.truncate>span{color:var(--app-theme-muted-foreground)}
+}
+[data-thread-now-line]>.truncate+span.flex{
+  max-width:50%;flex-wrap:wrap;justify-content:flex-end;row-gap:2px;
+  & [data-slot=inline-button]{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+}
 [data-thread-details-card]{background:var(--app-theme-surface-raised);backdrop-filter:none}
 [data-sidebar-row][aria-current=page] .text-muted-foreground{color:var(--app-theme-sidebar-foreground)}
 [data-user-message-bubble]>div.absolute.tabular-nums{max-width:calc(20cqw - .5rem)}
@@ -113,30 +122,29 @@
   &:has(>button>:nth-child(38 of [data-minimap-strip])){--ph-span:100cqh}
 }
 
-/* T3 positions the turns and owns the hit target. The dot stays round even during audio. */
+/* Keep the native hit target and preview. Only the marker itself widens on focus. */
 [data-testid=timeline-minimap] button:has(>[data-minimap-strip]){
   container-type:size;
+  &:has(>.minimap-wave){--ph-wave:1}
+  &:has(>[data-minimap-strip]~span:not([data-minimap-strip])){--ph-preview:1}
   &>[data-minimap-strip]{
     --ph-dot:4px;
     --ph-width:var(--ph-dot);
-    scale:none!important;transition:none;transform-origin:center;
-    width:var(--ph-width);height:var(--ph-dot);max-width:none;left:calc(6px - var(--ph-width)/2);
+    scale:none!important;transition:none;
+    width:var(--ph-width);height:var(--ph-dot);max-width:none;left:max(1px,6px - var(--ph-width)/2);
     border-radius:var(--ph-radius);background:var(--app-theme-muted-foreground);
     box-shadow:0 0 0 1px var(--app-theme-surface);
-    &::after{content:none}
-    &[data-in-view=true]{--ph-width:9px;background:var(--app-theme-accent)}
-    &[class*="scale-x-100"]{
-      --ph-width:10px;background:var(--app-theme-foreground);z-index:1;
-      &::before,&::after{
-        content:"";position:absolute;inset:auto auto 50% 14px;translate:0 50%;
-        width:22px;height:22px;border-radius:var(--ph-small);opacity:1;transition:none
-      }
-      &::before{background:var(--app-theme-accent);box-shadow:0 0 0 1px var(--app-theme-surface)}
-      &::after{background:var(--app-theme-accent-foreground);mask:var(--mm-g,var(--mm-g1)) center/16px 16px no-repeat}
-    }
+    &::before,&::after{content:none}
+    &[data-in-view=true]{--ph-width:calc(var(--ph-dot) + 4px);background:var(--app-theme-accent)}
+    &[class~="scale-x-100"]{--ph-width:calc(var(--ph-dot) + 8px);background:var(--app-theme-text,var(--foreground))}
   }
-  &>[data-minimap-strip]~span:not([data-minimap-strip]){left:42px}
+  @media(prefers-reduced-motion:no-preference){
+    &:is(:hover,:focus-visible)>[data-minimap-strip]{transition:width 120ms ease-out,left 120ms ease-out,background-color 120ms}
+  }
   @supports (width:calc(1px * sibling-count())){
-    &>[data-minimap-strip]{--ph-dot:clamp(2px,round(down,calc(100cqh / max(1,sibling-count() - 1) - 3px),1px),5px)}
+    &>[data-minimap-strip]{
+      --ph-gaps:max(1,sibling-count() - 1 - var(--ph-wave,0) - var(--ph-preview,0));
+      --ph-dot:clamp(2px,round(down,100cqh / var(--ph-gaps) - 3px,1px),5px)
+    }
   }
 }
