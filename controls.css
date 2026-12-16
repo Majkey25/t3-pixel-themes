@@ -1,0 +1,101 @@
+/* Pixel Horizons controls. Keep the wallpaper clear between controls. */
+:root{--ph-radius:__RADIUS__;--ph-small:min(9px,var(--ph-radius))}
+
+/* Off is outlined, on is filled. Preserve the app's thumb travel and keyboard behavior. */
+@media(forced-colors:none){
+  [data-slot=switch]{
+    background:var(--app-theme-surface);
+    box-shadow:inset 0 0 0 1px var(--app-theme-icon-muted);
+    & [data-slot=switch-thumb]{background:var(--app-theme-muted-foreground)}
+    &:is([data-checked],[aria-checked=true]):not([data-mixed]){
+      background:var(--app-theme-accent);box-shadow:none;
+      & [data-slot=switch-thumb]{background:var(--app-theme-accent-foreground)}
+    }
+    &:is([data-mixed],[aria-checked=mixed]){
+      background:var(--app-theme-secondary);
+      & [data-slot=switch-thumb]{background:var(--app-theme-secondary-foreground)}
+    }
+    &:not([data-disabled],:disabled,[aria-disabled=true]):hover{box-shadow:inset 0 0 0 2px var(--app-theme-accent)}
+  }
+  :is([data-slot=select-trigger],[data-slot=input-control],[data-slot=input-group],[data-slot=textarea],[data-slot=button]).border-input,
+  :is([data-slot=checkbox],[data-slot=radio]):not([data-checked],[data-indeterminate]){
+    &:not(:focus-within,:focus-visible,[aria-invalid=true],:has([aria-invalid=true])){
+      border-color:var(--app-theme-icon-muted);
+      outline:1px solid var(--app-theme-icon-muted);outline-offset:-1px
+    }
+  }
+  :is([data-slot=switch],[data-slot=checkbox],[data-slot=select-trigger],[data-slot=inline-button],[data-slot=button],[role=tab],[data-chat-composer-overlay] button,[data-timeline-row-kind] button):focus-visible{
+    outline:2px solid var(--app-theme-focus);outline-offset:1px
+  }
+  [data-settings-page-scroll] :is([class~="text-muted-foreground/70"],[class~="text-muted-foreground/80"]){color:var(--app-theme-muted-foreground)}
+  [data-settings-page-scroll] [role=tab][aria-selected=true]{background:var(--app-theme-accent);color:var(--app-theme-accent-foreground)}
+  [data-settings-page-scroll] button.border:is([role=radio][aria-checked=true],[aria-pressed=true]){
+    border-color:var(--app-theme-accent);box-shadow:inset 0 0 0 1px var(--app-theme-accent)
+  }
+  [data-settings-page-scroll] :is(input,textarea)::placeholder{color:var(--app-theme-placeholder);opacity:1}
+}
+
+/* Keep small timeline elements compact, including when a turn is still streaming. */
+[data-user-message-intent],
+[data-message-role=user] [data-user-message-bubble]>div.absolute.tabular-nums,
+:is([data-message-role],[data-timeline-row-kind=assistant-meta])>div>div.flex.tabular-nums,
+:is([data-timeline-row-kind|=work],[data-timeline-row-kind=thinking],[data-timeline-row-kind=working],
+    [data-timeline-row-kind=turn-fold],[data-timeline-row-kind=attempt-fold],[data-timeline-row-kind=event],
+    [data-timeline-row-kind=context-compaction],[data-timeline-row-kind=worktree-setup],[data-timeline-row-kind=sent-message])>div:first-child,
+:is([data-chat-thread-status-line],[data-thread-now-line],[data-composer-sync-status]){
+  width:fit-content;max-width:100%;box-sizing:border-box;
+  background:var(--app-theme-surface);border-radius:var(--ph-small);padding:3px 8px;
+  color:var(--app-theme-muted-foreground);overflow-wrap:anywhere
+}
+:is([data-message-role],[data-timeline-row-kind=assistant-meta])>div>div.flex.tabular-nums{flex-wrap:wrap;row-gap:2px}
+:is([data-chat-thread-status-line],[data-thread-now-line],[data-composer-sync-status]){margin:0 auto 5px}
+[data-thread-details-card]{background:var(--app-theme-surface-raised);backdrop-filter:none}
+[data-sidebar-row][aria-current=page] .text-muted-foreground{color:var(--app-theme-sidebar-foreground)}
+[data-user-message-bubble]>div.absolute.tabular-nums{max-width:calc(20cqw - .5rem)}
+/* Standalone recordings already have a pill and an inverse play button. */
+:root [data-user-message-bubble]:not(.bg-message):has(.rounded-full.bg-message-action input[type=range]){
+  border:0!important;box-shadow:none!important;background:transparent!important;
+  &::before{content:none}
+  & .bg-message-action{max-width:100%;min-width:0}
+  & .bg-message-action button:focus-visible{outline:2px solid var(--app-theme-message-action-foreground);outline-offset:2px}
+}
+[data-slot=composer-context-strip]{
+  background:var(--app-theme-surface)!important;color:var(--app-theme-muted-foreground);
+  padding-block:4px;margin-top:4px;border-radius:var(--ph-small);backdrop-filter:none!important
+}
+[data-slot=composer-host]::before{border-radius:inherit;backdrop-filter:none}
+
+/* Audio, usage and reconnect notices share a continuous edge with the editor. */
+[data-slot=composer-host]:has([data-composer-banner-surface=attached]){
+  --chat-composer-drawer-inset:0px;
+  & [data-slot=composer-banner-attachment]:has([data-composer-banner-surface=attached]){
+    width:100%;min-width:0;margin-bottom:0
+  }
+  & [data-composer-banner-surface=attached]{
+    --chat-composer-attachment-overlap:0px;--composer-banner-corner-top:var(--ph-small);
+    border-radius:var(--ph-radius) var(--ph-radius) 0 0;
+    &::before{background-color:var(--app-theme-surface-raised);border-color:var(--app-theme-border);border-radius:inherit;mask:none;box-shadow:none;backdrop-filter:none}
+  }
+  & [data-slot=composer-banner-attachment]+[data-slot=composer-banner-attachment] [data-composer-banner-surface=attached]{border-radius:0}
+  & :is([data-chat-composer-main-surface],[data-chat-composer-surface]){border-start-start-radius:0;border-start-end-radius:0;backdrop-filter:none}
+}
+[data-composer-banner-surface=attached][role=toolbar] [data-composer-banner-row]{
+  display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;
+  &>[data-slot=composer-banner-content]{flex:1 1 8rem;min-width:0}
+  & [data-slot=composer-banner-content]>.truncate{white-space:normal;overflow-wrap:anywhere}
+  &>[data-slot=composer-banner-actions]{margin-inline-start:auto;max-width:100%;flex-wrap:wrap}
+}
+[data-composer-banner-surface=attached][role=alert] [data-composer-banner-row]{
+  display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;
+  &>[data-slot=composer-banner-content]{
+    display:flex;flex:1 1 15rem;flex-wrap:wrap;gap:2px 8px;align-items:center;min-width:0;
+    &>span,&>span.contents>span:first-child{
+      position:static;inset:auto;width:auto;height:auto;margin:0;clip:auto;clip-path:none;overflow:visible;
+      white-space:normal;overflow-wrap:anywhere;line-height:1.35
+    }
+  }
+}
+[data-composer-banner-surface=attached][role=alert] [data-slot=composer-banner-actions]{
+  max-width:100%;flex-wrap:wrap;gap:4px 10px;margin-inline-start:auto;
+  & [data-slot=button]{max-width:100%;height:auto;min-height:28px;white-space:normal;overflow-wrap:anywhere}
+}

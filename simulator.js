@@ -58,7 +58,7 @@ export function createSimulator(doc) {
         <p>pixel-horizons</p><p>${icon("branch")} main</p><p>Sample data only. No account or model is connected.</p>
       </div>
     </div>
-    <div data-thread-terminal-drawer hidden><code>$ python3 build.py<br>Built 13 themes and 14 verified downloads.<br>$ ▋</code></div>`;
+    <div data-thread-terminal-drawer hidden><code>$ python3 build.py<br>Built 20 themes and 21 verified downloads.<br>$ ▋</code></div>`;
   app.prepend(side);
   pane.append(editor);
   const timeline = by("[role=log]");

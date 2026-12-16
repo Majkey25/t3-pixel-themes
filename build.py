@@ -6,6 +6,8 @@ from pathlib import Path
 from shutil import copyfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+from controls import verify
+
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "_site"
 THEMES = ROOT / "themes"
@@ -26,6 +28,7 @@ def package(name: str, files: list[Path]) -> str:
 
 
 def build() -> None:
+    verify()
     if SITE.exists():
         raise SystemExit("Build in a clean checkout without an existing _site directory.")
     catalog = (ROOT / "gallery.js").read_text(encoding="utf-8")
