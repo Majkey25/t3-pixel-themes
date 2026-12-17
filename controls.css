@@ -1,6 +1,13 @@
 /* Pixel Horizons controls. Keep the wallpaper clear between controls. */
 :root{--ph-radius:__RADIUS__;--ph-small:min(9px,var(--ph-radius))}
 
+/* Let the wallpaper show through the chat track and the thumb's inset. */
+@media(forced-colors:none){
+  .messages-timeline-scroll::-webkit-scrollbar-track,
+  .messages-timeline-scroll::-webkit-scrollbar-corner{background:transparent}
+  .messages-timeline-scroll::-webkit-scrollbar-thumb{border-color:transparent;background-clip:padding-box}
+}
+
 /* Off is outlined, on is filled. Preserve the app's thumb travel and keyboard behavior. */
 @media(forced-colors:none){
   [data-slot=switch]{
