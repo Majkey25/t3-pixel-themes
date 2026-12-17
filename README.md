@@ -81,3 +81,7 @@ flowchart TD
 [The build script](build.py) checks the archives. [The gallery](gallery.js) previews the scenes. If a landscape installs without its artwork, compare the extracted folder with [the installation guide](INSTALL.md) and check that the JSON and WebP stayed together.
 
 Run `python3 build.py` with Python 3.10 or later in a clean checkout. On Windows, use `py build.py`. The build checks the collection, copies the static site to `_site/` and packages the downloads with their checksums. GitHub Pages serves that output. The site has no runtime dependencies outside this repository.
+
+## License
+
+Original project code and documentation are available under the [MIT License](LICENSE). Fonts and third-party assets retain their own terms. See [Credits](#credits).

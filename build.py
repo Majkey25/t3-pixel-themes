@@ -17,7 +17,7 @@ DOWNLOADS = SITE / "downloads"
 def package(name: str, files: list[Path]) -> str:
     path = DOWNLOADS / f"{name}.zip"
     with ZipFile(path, "w") as archive:
-        for src in [ROOT / "INSTALL.md", *files]:
+        for src in [ROOT / "INSTALL.md", ROOT / "LICENSE", *files]:
             entry = ZipInfo(src.relative_to(ROOT).as_posix())
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, src.read_bytes(), compress_type=ZIP_DEFLATED)
@@ -60,7 +60,7 @@ def build() -> None:
     if len(packs) != 20 or len(files) != 38 or set(THEMES.iterdir()) != set(files):
         raise ValueError("Expected 20 themes and 18 companion files")
     DOWNLOADS.mkdir(parents=True)
-    for src in [ROOT / "index.html", ROOT / "gallery.css", ROOT / "gallery.js",
+    for src in [ROOT / "LICENSE", ROOT / "index.html", ROOT / "gallery.css", ROOT / "gallery.js",
                 ROOT / "simulator.css", ROOT / "simulator.js",
                 *files, *(ROOT / "assets").rglob("*")]:
         if src.is_file():
