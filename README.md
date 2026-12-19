@@ -57,6 +57,10 @@ Try opening Files to the right of a conversation. The right pane covers the edge
 
 These crops use the same window and sample messages in the T3 Code demo, with reduced motion enabled.
 
+## Contributing
+
+Anyone can contribute. See [Contributing](CONTRIBUTING.md) for the fork-and-PR process and how to check your change.
+
 ## Credits
 
 * [Majkey25](https://github.com/Majkey25) created the eighteen Pixel Horizons landscapes and the enhancements in the two adaptations.
