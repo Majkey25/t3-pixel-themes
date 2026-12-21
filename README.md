@@ -3,14 +3,27 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://majkey25.github.io/t3-pixel-themes/">Play the animations</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/#cloudwake/dark/t3">Try the T3 Code simulator</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip">Download all 20 themes</a> &nbsp; · &nbsp; <a href="#install">Install</a></strong>
+  <strong><a href="https://majkey25.github.io/t3-pixel-themes/">Play the animations</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/#cloudwake/dark/t3">Try the T3 Code simulator</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip">Download all 24 themes</a> &nbsp; · &nbsp; <a href="#install">Install</a></strong>
 </p>
 
-Twenty animated themes for [T3 Code](https://github.com/pingdotgg/t3code), each with light and dark artwork. Browse by mood, from a sleepy bookshop in the rain to a rally run above a stormy bay. Look for the lighthouse keeper when the whale passes in Cloudwake.
+Choose from 20 animated scenes and four terminal colors for [T3 Code](https://github.com/pingdotgg/t3code). Each theme has light and dark modes.
+
+## Fallout Terminal
+
+[Compare colors](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-green/dark) · [Download all four colors](https://majkey25.github.io/t3-pixel-themes/downloads/fallout-terminal.zip)
+
+The title bar and selected thread use reverse video. Fine scanlines sit behind the text. A radio tower marks the corner of larger screens, and an analog gauge sits below the thread list when there is room. Each color is a standalone JSON file with its own light palette. The previews below show the T3 Code demo with sample messages.
+
+| Theme | Light | Dark |
+| --- | --- | --- |
+| **[Fallout Terminal Green](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-green/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/fallout-terminal-green.zip) | [![Fallout Terminal Green in light mode](assets/scenes/fallout-terminal-green-light.png)](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-green/light) | [![Fallout Terminal Green in dark mode](assets/scenes/fallout-terminal-green-dark.png)](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-green/dark) |
+| **[Fallout Terminal Amber](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-amber/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/fallout-terminal-amber.zip) | [![Fallout Terminal Amber in light mode](assets/scenes/fallout-terminal-amber-light.png)](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-amber/light) | [![Fallout Terminal Amber in dark mode](assets/scenes/fallout-terminal-amber-dark.png)](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-amber/dark) |
+| **[Fallout Terminal Blue](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-blue/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/fallout-terminal-blue.zip) | [![Fallout Terminal Blue in light mode](assets/scenes/fallout-terminal-blue-light.png)](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-blue/light) | [![Fallout Terminal Blue in dark mode](assets/scenes/fallout-terminal-blue-dark.png)](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-blue/dark) |
+| **[Fallout Terminal White](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-white/dark)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/fallout-terminal-white.zip) | [![Fallout Terminal White in light mode](assets/scenes/fallout-terminal-white-light.png)](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-white/light) | [![Fallout Terminal White in dark mode](assets/scenes/fallout-terminal-white-dark.png)](https://majkey25.github.io/t3-pixel-themes/#fallout-terminal-white/dark) |
 
 ## Gallery
 
-Select a picture to open that scene in motion. Switch between **Light** and **Dark** or expand the artwork. Use the left and right arrow keys to browse.
+Select a picture to preview the theme. Switch between **Light** and **Dark** or expand the artwork. Use the left and right arrow keys to browse.
 
 Toggle **T3 Code** to see a simulated workspace with the actual theme files. Try the sidebar, terminal, code blocks and composer. Messages stay in memory in this tab. The simulator has no account connection or model backend. Copy the page URL to share the selected theme, appearance and view.
 
@@ -40,10 +53,10 @@ Toggle **T3 Code** to see a simulated workspace with the actual theme files. Try
 ## Install
 
 1. Download [the full collection](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip) or a single theme above. Unzip it.
-2. Copy the contents of the extracted `themes` folder into your [T3 Code themes directory](INSTALL.md). Back up matching files first. Keep each WebP beside its JSON. Matrix Afterimage and Pixel Quest Enhanced need only their JSON.
+2. Copy the contents of the extracted `themes` folder into your [T3 Code themes directory](INSTALL.md). Back up matching files first. Keep each WebP beside its JSON. Fallout Terminal, Matrix Afterimage and Pixel Quest Enhanced need only their JSON.
 3. Pick the theme in T3 Code settings and choose **Light** or **Dark**.
 
-The eighteen landscapes have 24-second background loops. The animals at Windmill Meadow follow a longer, independent animation. Both appearances live in the same file pair. With reduced motion enabled, the landscapes hold still and the terminal rain stops. The exact crop and controls can vary with your T3 Code version and pane size.
+The eighteen landscapes have 24-second background loops. The animals at Windmill Meadow follow a longer, independent animation. Both appearances live in the same file pair. With reduced motion enabled, the landscapes hold still and the Matrix rain stops. The exact crop and controls can vary with your T3 Code version and pane size.
 
 [Installation and removal](INSTALL.md) · [SHA-256 checksums](https://majkey25.github.io/t3-pixel-themes/downloads/SHA256SUMS.txt) · [Theme files](themes/)
 
@@ -64,12 +77,15 @@ Anyone can contribute. See [Contributing](CONTRIBUTING.md) for the fork-and-PR p
 ## Credits
 
 * [Majkey25](https://github.com/Majkey25) created the eighteen Pixel Horizons landscapes and the enhancements in the two adaptations.
+* **Fallout Terminal** is an unofficial fan theme inspired by Fallout's terminals. Its dial and radio tower are original vector drawings. It includes no game files.
 * **Pixel Quest Enhanced** builds on [Pixel Quest by Jonathon Sherrouse](https://github.com/Jonathon-Sherrouse/t3code-pixel-quest), shared with permission.
 * **Matrix Afterimage** builds on [Neo’s Terminal 1999](https://t3themes.com/themes/neo-terminal-1999/) by [rgolbs](https://github.com/rgolbs).
 * The simulated workspace takes inspiration from the previews on [T3 Themes](https://t3themes.com/).
 * The gallery uses [Jersey 10](https://github.com/google/fonts/tree/main/ofl/jersey10) by Sarah Cadigan-Fried under the [SIL Open Font License](assets/OFL.txt).
 
 ## Build the gallery
+
+Edit [terminal.py](terminal.py) for the four palettes and [terminal.css](terminal.css) for screen styling. Run `python3 controls.py --write` to embed the SVG artwork and shared controls in the theme files. Run `python3 controls.py` to check the generated files without writing.
 
 To check a download, choose the exact ZIP you downloaded in `SHA256SUMS.txt`. A single theme and the full collection have different hashes even when they include the same scene.
 

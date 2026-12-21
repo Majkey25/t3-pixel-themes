@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Pixel Horizons | Animated themes for T3 Code</title>
+    <title>Pixel Horizons | T3 Code themes and Fallout Terminal</title>
     <meta
       name="description"
-      content="Try 20 animated pixel art themes by Majkey25 in a T3 Code simulator. Explore light and dark scenes and download your favorites."
+      content="Try 24 T3 Code themes by Majkey25. Preview the four colors of Fallout Terminal or explore 20 animated scenes in light and dark mode."
     />
     <meta name="theme-color" content="#13161d" />
     <meta
@@ -81,7 +81,7 @@
         </div>
         <div class="details">
           <div class="sequence">
-            <span id="counter">01 / 20</span
+            <span id="counter">01 / 24</span
             ><button aria-label="Previous theme" id="previous">
               <svg><use href="#prev" /></svg></button
             ><button aria-label="Next theme" id="forward">
@@ -94,6 +94,7 @@
               A humpback glides through a sea of clouds. On a floating island, the lighthouse keeper watches its glowing fins pass the falls.
             </p>
           </div>
+          <div id="phosphors" role="group" aria-label="Terminal color" hidden></div>
           <div class="modes" role="group" aria-label="Appearance">
             <button aria-pressed="true" data-mode="light">
               <svg><use href="#sun" /></svg>Light
@@ -105,6 +106,7 @@
           <a class="primary" id="single" href="downloads/pixel-horizons-cloudwake.zip" download
             ><svg><use href="#download" /></svg>Download theme</a
           >
+          <a id="family" href="downloads/fallout-terminal.zip" download hidden>Download all four colors</a>
           <p id="error" role="status" hidden></p>
         </div>
       </section>
@@ -143,11 +145,11 @@
           each WebP next to its JSON with the original name.
         </li>
         <li>
-          In T3 Code settings, choose the theme and select Light or Dark. If you see a still image, check
-          your reduced motion preference.
+          In T3 Code settings, choose a theme and select Light or Dark. For animated scenes, check
+          your reduced motion preference if you see a still image.
         </li>
       </ol>
-      <p>Matrix Afterimage and Pixel Quest Enhanced need only their JSON files.</p>
+      <p>Fallout Terminal comes in four colors. Each color uses one JSON file, as do Matrix Afterimage and Pixel Quest Enhanced.</p>
       <a class="primary" href="downloads/pixel-horizons.zip" download
         ><svg><use href="#download" /></svg>Download all themes</a
       >

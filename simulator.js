@@ -19,7 +19,7 @@ export function createSimulator(doc) {
     [
       "Light and dark scenes",
       "Can we follow the system appearance?",
-      "Yes. Each theme has two palettes. Switching modes also changes the scene.",
+      "Yes. Each theme has a light palette and a dark palette.",
       'const mode = prefersDark ? "dark" : "light";',
     ],
     [
@@ -58,7 +58,7 @@ export function createSimulator(doc) {
         <p>pixel-horizons</p><p>${icon("branch")} main</p><p>Sample data only. No account or model is connected.</p>
       </div>
     </div>
-    <div data-thread-terminal-drawer hidden><code>$ python3 build.py<br>Built 20 themes and 21 verified downloads.<br>$ ▋</code></div>`;
+    <div data-thread-terminal-drawer hidden><code>$ python3 build.py<br>Built 24 themes and 26 verified downloads.<br>$ ▋</code></div>`;
   app.prepend(side);
   pane.append(editor);
   const timeline = by("[role=log]");
@@ -100,7 +100,7 @@ export function createSimulator(doc) {
       message("assistant", answer, sample);
       if (index === 0) {
         message("user", "Does it work offline?");
-        message("assistant", "Yes. Keep any WebP file next to its theme JSON.");
+        message("assistant", "Yes. If the theme includes a WebP, keep it next to the JSON file.");
       }
     }
     if (narrow.matches) panel("sidebar", side, false);

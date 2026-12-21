@@ -101,12 +101,38 @@ const scenes = [
     "Matrix Afterimage",
     "Columns of changing glyphs fall over a terminal in green phosphor or mint. Based on Neo’s Terminal 1999 by rgolbs.",
   ],
-].map(([slug, name, description]) => ({
-  id: ["matrix-afterimage", "pixel-quest-enhanced"].includes(slug) ? slug : "pixel-horizons-" + slug,
+  [
+    "fallout-terminal-green",
+    "Fallout Terminal Green",
+    "Green phosphor on bottle glass. In light mode the type turns forest green on pale mint.",
+    "#69ff8b",
+  ],
+  [
+    "fallout-terminal-amber",
+    "Fallout Terminal Amber",
+    "An amber glow on smoked glass, with an instrument dial below the thread list. Light mode uses sepia ink on cream.",
+    "#ffbc48",
+  ],
+  [
+    "fallout-terminal-blue",
+    "Fallout Terminal Blue",
+    "Ice blue type lights a midnight console. Light mode pairs a pale blue screen with dark teal ink.",
+    "#66ddff",
+  ],
+  [
+    "fallout-terminal-white",
+    "Fallout Terminal White",
+    "Warm white phosphor on graphite with a faint green cast. Switch to light mode for charcoal type on ivory.",
+    "#f8f6df",
+  ],
+].map(([slug, name, description, phosphor]) => ({
+  id: phosphor || ["matrix-afterimage", "pixel-quest-enhanced"].includes(slug) ? slug : "pixel-horizons-" + slug,
   slug,
   name,
   description,
+  phosphor,
 }));
+const terminals = scenes.filter((scene) => scene.phosphor).map((scene) => scene.slug);
 
 const $ = (selector) => document.querySelector(selector);
 const gallery = $("#grid");
@@ -188,7 +214,12 @@ function render() {
   const main = demo.querySelector("main");
   const needsFilm = active.id.startsWith("pixel-horizons-");
   if (playing && needsFilm && !current.film && !current.pending) loadFilm(current);
-  if (playing && (!needsFilm || current.film)) {
+  if (active.phosphor) {
+    // The poster is a real workspace capture. Never paint it behind the simulated UI.
+    main.style.removeProperty("background");
+    root.style.removeProperty("--theme-background-image");
+    demo.adoptedStyleSheets = [current.still];
+  } else if (playing && (!needsFilm || current.film)) {
     main.style.removeProperty("background");
     if (needsFilm) root.style.setProperty("--theme-background-image", "url(" + current.film + ")");
     demo.adoptedStyleSheets = [sheet];
@@ -202,7 +233,7 @@ function render() {
       "important",
     );
   }
-  frame.hidden = false;
+  frame.hidden = !!active.phosphor && !simulation;
 }
 
 function themeSheet(css, moving) {
@@ -265,7 +296,13 @@ function show(index, appearance, write = true) {
   const active = scenes[selected];
   if (write) permalink();
   $("#poster").src = poster(active);
-  $("#poster").alt = active.name + ", " + mode + " wallpaper";
+  $("#poster").alt = active.name + ", " + mode + (active.phosphor ? " T3 Code preview" : " wallpaper");
+  $(".feature").classList.toggle("terminal", !!active.phosphor);
+  $("#motion").hidden = !!active.phosphor;
+  $("#phosphors").hidden = $("#family").hidden = !active.phosphor;
+  for (const swatch of $("#phosphors").children) {
+    swatch.setAttribute("aria-pressed", swatch.dataset.slug === active.slug);
+  }
   $("#name").textContent = active.name;
   $("#description").textContent = active.description;
   $("#counter").textContent = String(selected + 1).padStart(2, "0") + " / " + scenes.length;
@@ -287,6 +324,15 @@ function show(index, appearance, write = true) {
 for (const [index, scene] of scenes.entries()) {
   const button = document.createElement("button");
   button.className = "tile";
+  if (scene.phosphor) {
+    button.classList.add("terminal");
+    const swatch = document.createElement("button");
+    swatch.dataset.slug = scene.slug;
+    swatch.style.setProperty("--swatch", scene.phosphor);
+    swatch.textContent = scene.name.replace("Fallout Terminal ", "");
+    swatch.onclick = () => show(index, mode);
+    $("#phosphors").append(swatch);
+  }
   const image = new Image(384, 216);
   image.alt = "";
   image.loading = "lazy";
@@ -306,7 +352,8 @@ const moods = {
   "Calm": ["cloudwake", "jelly-nook", "bookshop-rain", "pearl-abyss", "windmill-meadow", "aurora-watch", "glass-reef", "amber-orchard"],
   "Epic": ["cloudwake", "dragon-pass", "port-aster", "sky-harbor", "prism-rift"],
   "Fantasy": ["dragon-pass", "pearl-abyss", "pixel-quest-enhanced", "prism-rift", "sky-harbor"],
-  "Sci-fi": ["port-aster", "lunar-relay", "matrix-afterimage", "signal-city"],
+  "Terminal": terminals,
+  "Sci-fi": ["port-aster", "lunar-relay", "matrix-afterimage", "signal-city", ...terminals],
   "Thrill": ["tempest-run", "ember-foundry", "signal-city", "matrix-afterimage", "dragon-pass"],
 };
 for (const mood of ["All", ...Object.keys(moods)]) {
@@ -371,6 +418,7 @@ document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => show(
 $("#motion").onclick = () => play(!playing);
 $("#overlay").onclick = () => {
   view(!simulation);
+  if (scenes[selected].phosphor) render();
   permalink();
 };
 demo.addEventListener("keydown", (event) => {

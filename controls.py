@@ -3,6 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
+from terminal import RAMPS, terminal_theme
+
 ROOT = Path(__file__).resolve().parent
 MARKER = "/* Pixel Horizons controls."
 RADII = {
@@ -11,6 +13,7 @@ RADII = {
     "lunar-relay":3, "matrix-afterimage":0, "pearl-abyss":16, "pixel-quest-enhanced":9,
     "port-aster":2, "prism-rift":5, "signal-city":0, "sky-harbor":12, "snowline-express":10,
     "tempest-run":2, "windmill-meadow":14,
+    **{"fallout-terminal-" + hue: 3 for hue in RAMPS},
 }
 
 
@@ -27,7 +30,19 @@ def with_controls(theme):
 
 
 def verify(write=False):
+    terminals = {f"fallout-terminal-{hue}": hue for hue in RAMPS}
+    for theme_id, hue in terminals.items():
+        path = ROOT / "themes" / f"{theme_id}.json"
+        expected = with_controls(terminal_theme(hue))
+        if path.is_file() and json.loads(path.read_text(encoding="utf-8")) == expected:
+            continue
+        if not write:
+            raise ValueError(f"Run python controls.py --write to build {path.name}.")
+        path.write_text(json.dumps(expected, indent=2, ensure_ascii=False) + "\n",
+                        encoding="utf-8", newline="\n")
     for path in sorted((ROOT / "themes").glob("*.json")):
+        if path.stem in terminals:
+            continue
         current = json.loads(path.read_text(encoding="utf-8"))
         updated = with_controls(current)
         if current == updated:

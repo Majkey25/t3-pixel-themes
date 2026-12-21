@@ -317,7 +317,8 @@ dialog p {
   position: absolute;
   clip-path: inset(50%);
 }
-.tile[hidden] {
+.tile[hidden],
+#motion[hidden] {
   display: none;
 }
 #grid {
@@ -582,6 +583,77 @@ dialog .primary {
   }
   .tile span {
     font-size: 13px;
+  }
+}
+.terminal .screen img,
+.tile.terminal img {
+  image-rendering: auto;
+  object-fit: contain;
+}
+.terminal .player:not(.simulation) {
+  aspect-ratio: auto;
+  min-width: 0;
+  grid-template-rows: auto auto;
+}
+.terminal .player:not(.simulation) .screen {
+  position: relative;
+  height: auto;
+  aspect-ratio: 16/9;
+}
+.terminal .player.large:not(.simulation) .screen {
+  width: min(100vw, (100dvh - 55px) * 16 / 9);
+}
+.terminal .tools {
+  position: static;
+  padding: 8px 10px;
+}
+.terminal .story h1 {
+  font: 700 clamp(25px, 2.45vw, 36px)/1.08 "Cascadia Mono", Consolas, monospace;
+  letter-spacing: -0.035em;
+}
+.terminal .story p {
+  margin-top: 9px;
+}
+#phosphors:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+#phosphors button {
+  padding: 7px 1px;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 550;
+  border: 1px solid #474e60;
+}
+#phosphors button::before {
+  content: "";
+  width: 65%;
+  height: 5px;
+  background: var(--swatch);
+}
+#phosphors button[aria-pressed=true] {
+  color: var(--swatch);
+  border-color: currentColor;
+  background: var(--sky);
+}
+#family {
+  color: var(--ink);
+  align-self: center;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  #phosphors, #family {
+    grid-column: 1/-1;
+  }
+  .terminal .modes, .terminal #single {
+    grid-row: auto;
+  }
+  .terminal .story h1 {
+    font-size: clamp(20px, 5vw, 28px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

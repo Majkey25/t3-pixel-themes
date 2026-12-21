@@ -7,6 +7,7 @@ from shutil import copyfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from controls import verify
+from terminal import RAMPS
 
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "_site"
@@ -57,8 +58,9 @@ def build() -> None:
         packs[src.stem] = members
         files.extend(members)
 
-    if len(packs) != 20 or len(files) != 38 or set(THEMES.iterdir()) != set(files):
-        raise ValueError("Expected 20 themes and 18 companion files")
+    terminals = [THEMES / f"fallout-terminal-{hue}.json" for hue in RAMPS]
+    if len(packs) != 24 or len(files) != 42 or set(THEMES.iterdir()) != set(files):
+        raise ValueError("Expected 24 themes and 18 companion files")
     DOWNLOADS.mkdir(parents=True)
     for src in [ROOT / "LICENSE", ROOT / "index.html", ROOT / "gallery.css", ROOT / "gallery.js",
                 ROOT / "simulator.css", ROOT / "simulator.js",
@@ -68,7 +70,7 @@ def build() -> None:
             dest.parent.mkdir(parents=True, exist_ok=True)
             copyfile(src, dest)
 
-    sums = [package("pixel-horizons", files)]
+    sums = [package("pixel-horizons", files), package("fallout-terminal", terminals)]
     sums.extend(package(name, members) for name, members in packs.items())
     (DOWNLOADS / "SHA256SUMS.txt").write_text("".join(sums), encoding="ascii", newline="\n")
     print(f"Built {len(packs)} themes and {len(sums)} verified downloads.")
