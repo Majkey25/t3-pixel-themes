@@ -206,7 +206,7 @@
         content:"";position:absolute;z-index:-1;pointer-events:none;
         inset:0 1px auto;height:25%;
         background:linear-gradient(transparent,var(--ft-faint) 97%,color-mix(in srgb,var(--ft-hot) 13%,transparent) 99%,transparent);
-        opacity:0;animation:ft-refresh 13s linear infinite
+        opacity:0;animation:ft-refresh 19.5s linear infinite
       }
     }
   }

@@ -25,7 +25,7 @@ Waves break against the headland below the keeper’s cottage. At night, the lan
 
 [See the paintings in motion](https://majkey25.github.io/t3-pixel-themes/#van-gogh-starry-night/dark) · [Download all four paintings](https://majkey25.github.io/t3-pixel-themes/downloads/van-gogh.zip)
 
-The brush marks in each painting guide the movement. The relighting, animals and fireflies are additions to the original paintings. Follow the stars over Saint-Rémy or the light across the cobbles in Arles. Each painting includes its own light and dark palettes. Use the gallery to see the whole canvas, then turn on the simulator to check the crop in a conversation.
+Four paintings redrawn from scratch as pixel art. Each scene steps back from the original canvas and shows the world around it, by day and at night. The animals, the people and the second lighting are additions. Every painting has its own light and dark palette.
 
 | Painting | Light | Dark |
 | :--- | :---: | :---: |
@@ -86,7 +86,9 @@ The full collection keeps each variant on its own card in T3 Code. Use the [impo
 2. Copy the contents of the extracted `themes` folder into your [T3 Code themes directory](INSTALL.md). Back up matching files first. Keep each WebP beside its JSON. Fallout Terminal, Matrix Afterimage and Pixel Quest Enhanced need only their JSON.
 3. Pick the theme in T3 Code settings and choose **Light** or **Dark**.
 
-The landscapes have 24-second background loops. In Windmill Meadow, the silver dog runs in after about three seconds. The cat returns to the mill step between chases. Their separate loop lasts about four minutes. With reduced motion enabled, both animals stay in the picture, the landscapes hold still and the Matrix rain stops. The crop varies with the size of the conversation pane.
+The [Lite collection](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-lite.zip) keeps the 18 simpler landscape loops and the four original Fallout Terminal colors. It uses still backgrounds for Matrix Afterimage, Pixel Quest, Lighthouse Cove and Van Gogh. The [original 24 themes](https://github.com/Majkey25/t3-pixel-themes/releases/download/v2026.12.21/pixel-horizons.zip) are also available. The [install guide](INSTALL.md) explains how to switch.
+
+Each full landscape loop lasts 36 seconds and contains 1,080 frames. In Tempest Run and Christmas Village, faint changes such as spray or snow can update every other frame to stay under the file size limit. In Windmill Meadow, the silver dog runs in after about three seconds. The cat returns to the mill step between chases. Their separate loop lasts about four minutes. With reduced motion enabled, both animals stay in the picture, the landscapes hold still and the Matrix rain stops. The crop varies with the size of the conversation pane.
 
 [Installation and removal](INSTALL.md) · [SHA-256 checksums](https://majkey25.github.io/t3-pixel-themes/downloads/SHA256SUMS.txt) · [Theme files](themes/)
 
@@ -107,11 +109,11 @@ Anyone can contribute. See [Contributing](CONTRIBUTING.md) for the fork-and-PR p
 ## Credits
 
 * [Majkey25](https://github.com/Majkey25) created the eighteen Pixel Horizons landscapes and the enhancements in the two adaptations.
-* Claude Opus 5.6 drew Lighthouse Cove, animated the paintings and added new details and motion to the other scenes. Codex integrated the artwork, palettes, controls, gallery and downloads.
-* [The Starry Night](https://commons.wikimedia.org/wiki/File%3AVan_Gogh_-_Starry_Night_-_Google_Art_Project.jpg) by Vincent van Gogh. Public domain reproduction from Wikimedia Commons.
-* [Café Terrace at Night](https://commons.wikimedia.org/wiki/File%3AVan_Gogh_-_Terrace_of_a_Caf%C3%A9_at_Night_%28Place_du_Forum%29_1888.jpg) by Vincent van Gogh. Public domain reproduction from Wikimedia Commons.
-* [Sunflowers](https://commons.wikimedia.org/wiki/File%3AVincent_van_Gogh_-_Sunflowers_%281888%2C_National_Gallery_London%29.jpg) by Vincent van Gogh. Public domain reproduction from Wikimedia Commons.
-* [Wheat Field with Cypresses](https://www.metmuseum.org/art/collection/search/436535) by Vincent van Gogh. The Metropolitan Museum of Art, Open Access.
+* Claude Opus 5.6 drew Lighthouse Cove and the four Van Gogh scenes, and added new details and motion to the other landscapes. Codex integrated the artwork, palettes, controls, gallery and downloads.
+* [The Starry Night](https://commons.wikimedia.org/wiki/File%3AVan_Gogh_-_Starry_Night_-_Google_Art_Project.jpg) by Vincent van Gogh. This painting and the next three are in the public domain and inspired the pixel scenes.
+* [Café Terrace at Night](https://commons.wikimedia.org/wiki/File%3AVan_Gogh_-_Terrace_of_a_Caf%C3%A9_at_Night_%28Place_du_Forum%29_1888.jpg) by Vincent van Gogh.
+* [Sunflowers](https://commons.wikimedia.org/wiki/File%3AVincent_van_Gogh_-_Sunflowers_%281888%2C_National_Gallery_London%29.jpg) by Vincent van Gogh.
+* [Wheat Field with Cypresses](https://www.metmuseum.org/art/collection/search/436535) by Vincent van Gogh.
 * **Fallout Terminal** is an unofficial fan theme inspired by Fallout's terminals. Its dial and radio tower are original vector drawings. It includes no game files.
 * **Pixel Quest Enhanced** builds on [Pixel Quest by Jonathon Sherrouse](https://github.com/Jonathon-Sherrouse/t3code-pixel-quest), shared with permission.
 * **Matrix Afterimage** builds on [Neo’s Terminal 1999](https://t3themes.com/themes/neo-terminal-1999/) by [rgolbs](https://github.com/rgolbs).
@@ -124,9 +126,11 @@ The [Lighthouse Cove renderer](lighthouse/lighthouse.mjs) draws the scene frame 
 
 Edit [the Lighthouse Cove palettes](lighthouse/palettes.json) or [its CSS](scene.css), then run `python3 controls.py --write` to regenerate the theme files.
 
-The [Van Gogh renderer](van-gogh/atelier.mjs) uses the source reproductions in this repository. Run `node van-gogh/export.mjs` with the same tools. You can append a single artwork key such as `starry-night`. The palette values and crop anchors live in [paintings.py](paintings.py).
+The [Van Gogh scenes](van-gogh/) are drawn in code too. Run `node van-gogh/export.mjs` with the same tools and Sharp 0.34.5 installed in the working directory. You can append a single name such as `starry-night`. Then run `python3 controls.py --write` to update the JSON files. The palette values and crop anchors live in [paintings.py](paintings.py).
 
 The [landscape renderer](motion/export.mjs) uses the original frames from commit `0dc9c27c6e94b7a55d288306fd6f8f6d8adc0bd2`. For this optional step, use a clone with that commit and Sharp 0.34.5 installed in the working directory. Run `node motion/export.mjs` or add a scene name such as `windmill-meadow`. The renderer writes an animated WebP and embeds AVIF stills in the JSON for reduced motion. The windmill animals keep their own animation in the JSON. Run `python3 controls.py --write` after rendering.
+
+Use Node.js 22.18 or later for the landscape renderer. It stores about 8 GB of decoded frames in `.cache/` for a full run. You can delete the generated `.rgb` files after rendering. The next run will rebuild them.
 
 After rendering Windmill Meadow, run `node motion/banner.mjs` to refresh the animated title above. It uses Sharp and the bundled Jersey 10 font.
 

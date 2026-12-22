@@ -16,22 +16,36 @@ from terminal import RAMPS
 ROOT = Path(__file__).resolve().parent
 SITE = ROOT / "_site"
 THEMES = ROOT / "themes"
+LITE = ROOT / "lite"  # the first, simpler drawings, for slower computers
 DOWNLOADS = SITE / "downloads"
 
 
-def package(name: str, files: list[Path], *, grouped: bool = False) -> str:
+def package(name: str, files: list[Path], *, grouped: bool = False, compact: list[Path] = ()) -> str:
     path = DOWNLOADS / f"{name}.zip"
     guide = ROOT / ("IMPORT.md" if grouped else "INSTALL.md")
     with ZipFile(path, "w") as archive:
         for src in [guide, ROOT / "LICENSE", *files]:
-            entry = ZipInfo(src.name if grouped else src.relative_to(ROOT).as_posix())
+            # Lite files keep the names of the full themes, so one set replaces the other.
+            home = LITE if src.is_relative_to(LITE) else ROOT
+            entry = ZipInfo(src.name if grouped else src.relative_to(home).as_posix())
             entry.external_attr = 0o100644 << 16
-            data = compact_theme(src) if grouped and src.suffix == ".json" else src.read_bytes()
+            data = compact_theme(src, grouped) if src in compact else src.read_bytes()
             archive.writestr(entry, data, compress_type=ZIP_DEFLATED)
     with ZipFile(path) as archive:
         if archive.testzip() is not None:
             raise ValueError(f"Corrupt archive: {name}")
     return f"{sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
+
+
+def background(src: Path) -> Path:
+    film = src.with_suffix(".webp")
+    if not film.is_file() or film.stat().st_size > 16 * 1024**2:
+        raise ValueError(f"Missing or oversized background for {src}")
+    with film.open("rb") as stream:
+        header = stream.read(12)
+    if header[:4] != b"RIFF" or header[8:] != b"WEBP":
+        raise ValueError(f"Invalid background for {src}")
+    return film
 
 
 def build() -> None:
@@ -48,6 +62,9 @@ def build() -> None:
             raise ValueError(f"Check the gallery entry for {src.name}")
         if {theme["appearance"], *theme["variants"]} != {"light", "dark"}:
             raise ValueError(f"Missing appearance in {src.name}")
+        description = theme.get("description", "")
+        if not isinstance(description, str) or len(description) > 200:
+            raise ValueError(f"Check description length in {src.name} (200 characters maximum)")
         if not 0 < len(theme["css"]) <= 100_000:
             raise ValueError(f"Check CSS length in {src.name}")
         for mode in ("light", "dark"):
@@ -55,11 +72,7 @@ def build() -> None:
                 raise ValueError(f"Missing {mode} poster for {src.name}")
         members = [src]
         if "--theme-background-image" in theme["css"]:
-            film = src.with_suffix(".webp")
-            with film.open("rb") as stream:
-                header = stream.read(12)
-            if header[:4] != b"RIFF" or header[8:] != b"WEBP" or film.stat().st_size > 16 * 1024**2:
-                raise ValueError(f"Invalid background for {src.name}")
+            film = background(src)
             check_animation(film)
             members.append(film)
         packs[src.stem] = members
@@ -71,9 +84,31 @@ def build() -> None:
     grouped = [f for f in [*terminals, *lighthouse, *paintings] if f.suffix == ".json"]
     if len(packs) != 32 or len(files) != 58 or set(THEMES.iterdir()) != set(files):
         raise ValueError("Expected 32 themes and 26 companion files")
+    # The newer series have no earlier version. Lite uses their day and night stills.
+    drawn = [f for f in grouped if f not in terminals]
+    lite = {f.stem: [f] for f in drawn}
+    for src in sorted((LITE / "themes").glob("*.json")):
+        theme = json.loads(src.read_text(encoding="utf-8"))
+        if theme["id"] != src.stem or src.stem in lite:
+            raise ValueError(f"Check Lite theme ID in {src.name}")
+        lite[src.stem] = [src]
+        if "--theme-background-image" in theme["css"]:
+            lite[src.stem].append(background(src))
+    lite_files = [f for members in lite.values() for f in members]
+    if set(lite) != set(packs) or set((LITE / "themes").iterdir()) != set(lite_files) - set(drawn):
+        raise ValueError("Every theme needs one lite version")
+    lite_sizes = {f.stem: len(compact_theme(f, False)) if f in drawn else f.stat().st_size
+                  for f in lite_files if f.suffix == ".json"}
+    lite_size = sum(lite_sizes.values())
+    if lite_size > 2 * 1024**2:
+        raise ValueError(f"The lite collection uses {lite_size} bytes of JSON.")
     size = sum(path.stat().st_size for path in THEMES.glob("*.json"))
     if size > 2 * 1024**2:
         raise ValueError(f"T3 Code only reads 2 MiB of JSON. This collection uses {size} bytes.")
+    # INSTALL.md guarantees room for any 30 different themes from either edition.
+    largest = [max(packs[key][0].stat().st_size, n) for key, n in lite_sizes.items()]
+    if sum(sorted(largest, reverse=True)[:30]) > 2 * 1024**2:
+        raise ValueError("A mix of 30 Full and Lite themes can exceed 2 MiB of JSON.")
     DOWNLOADS.mkdir(parents=True)
     for src in [ROOT / "LICENSE", ROOT / "index.html", ROOT / "gallery.css", ROOT / "gallery.js",
                 ROOT / "simulator.css", ROOT / "simulator.js",
@@ -85,8 +120,10 @@ def build() -> None:
 
     sums = [package("pixel-horizons", files), package("fallout-terminal", terminals),
             package("lighthouse-cove", lighthouse), package("van-gogh", paintings),
-            package("theme-collections", grouped, grouped=True)]
+            package("theme-collections", grouped, grouped=True, compact=grouped),
+            package("pixel-horizons-lite", lite_files, compact=drawn)]
     sums.extend(package(name, members) for name, members in packs.items())
+    sums.extend(package(name + "-lite", members, compact=drawn) for name, members in lite.items())
     (DOWNLOADS / "SHA256SUMS.txt").write_text("".join(sums), encoding="ascii", newline="\n")
     site_bytes = sum(path.stat().st_size for path in SITE.rglob("*") if path.is_file())
     if site_bytes > 1_000_000_000:

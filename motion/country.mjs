@@ -59,6 +59,10 @@ function facet(x, y, s) {
   return [id, Math.sqrt(b) - Math.sqrt(a)];
 }
 
+// Distance along a stream that nears the viewer. Its ripples grow by 1 / k per row, so each step down
+// the screen covers less water. y / scale(y) runs the other way and makes the current climb.
+const downstream = (y, y0, k) => k * Math.log(1 + (y - y0) / k);
+
 // Polyline through sorted [x, y] knots, and a rounded version of it.
 const path = (knots, ease = (v) => v) => (x) => {
   if (x <= knots[0][0]) return knots[0][1];
@@ -192,15 +196,15 @@ function drawStars(f, p, seed, count, maxY, dim, bright, open = () => true) {
 }
 
 function drawMeteor(f, p, at0, x, y, dx, dy, c) {
-  const a = (p - at0) / 0.035;
+  const a = (p - at0) / 0.026;
   if (a <= 0 || a >= 1) return;
   for (let k = 0; k < 26; k++) blend(f, x + dx * (a - k * 0.011), y + dy * (a - k * 0.011), c, Math.sin(Math.PI * a) * (1 - k / 26));
 }
 
 // ---------------------------------------------------------------- clouds
 
-// A cloud is a heap of shaded puffs on a torn flat base. On a belt, each cloud travels one slot per
-// loop while its puffs morph into the next slot's, so slow drift still closes the loop.
+// A cloud is a heap of shaded puffs on a torn flat base. The cloud keeps its place while each puff
+// swells on the windward side, drifts through it at about a pixel per second and thins out.
 function heap(seed, w, h, count, loft = 1) {
   return Array.from({ length: count }, (_, j) => {
     const small = j / count > 0.42;
@@ -211,11 +215,15 @@ function heap(seed, w, h, count, loft = 1) {
     return [u * w * 0.5, -up * Math.max(0, h * env - r * (small ? 0.3 : 1)), r, (small ? 0.25 : 0) * h + (1 - up) * h * 0.4];
   });
 }
-function belt(slots, seed, count, loft = 1) {
-  const c = slots.map(([x, y, w, h], i) => ({ x, y, h, puffs: heap(seed + i, w, h, count, loft) }));
-  return (p) => c.slice(0, -1).map((a, i) => ({
-    x: Math.round(lerp(a.x, c[i + 1].x, p)), y: Math.round(lerp(a.y, c[i + 1].y, p)), h: lerp(a.h, c[i + 1].h, p),
-    puffs: a.puffs.map((q, j) => q.map((v, k) => lerp(v, c[i + 1].puffs[j][k], p))),
+const DRIFT = 40; // pixels a puff travels in its 36 seconds
+function billow(slots, seed, count, loft = 1) {
+  const clouds = slots.map(([x, y, w, h], i) => ({ x, y, h, puffs: heap(seed + i, w, h, Math.round(count * 1.3), loft) }));
+  return (p) => clouds.map(({ x, y, h, puffs }, i) => ({
+    x, y, h,
+    puffs: puffs.map(([dx, dy, q, z], j) => {
+      const u = frac(p + hash(j, 4, seed + i));
+      return [dx + DRIFT * (0.5 - u), dy, q * smooth(0, 0.24, u) * (1 - smooth(0.76, 1, u)), z];
+    }).filter((q) => q[2] > 0.7),
   }));
 }
 const zbuf = new Float32Array(N);
@@ -465,7 +473,7 @@ function drawSway(f, L, [x0, y0, x1, y1], shift) {
 }
 
 // Wind strength at x: a base breeze plus gust fronts that cross the scene on whole cycles.
-const gust = (p, x, ph = 0) => 0.55 + 0.32 * wave(p, 5, -x / 230 + ph * 0.1) + 0.2 * wave(p, 13, -x / 95 + ph * 0.3);
+const gust = (p, x, ph = 0) => 0.55 + 0.32 * wave(p, 4, -x / 230 + ph * 0.1) + 0.2 * wave(p, 9, -x / 95 + ph * 0.3);
 
 function drawTuft(f, r, x, y, h, n, seed, p, lean = 1) {
   const g = gust(p, x, hash(x, y, seed)) * lean;
@@ -541,8 +549,8 @@ function drawSmoke(f, p, x, y, tones, { n = 9, cycles = 4, rise = 26, drift = 16
 
 // Broad patches of light or shade that glide over the ground. Calls paint(index, strength > 0.56).
 function drift(f, y0, y1, p, seed, paint) {
-  const a = 2.6 * Math.cos(TAU * p) + 20;
-  const b = 1.5 * Math.sin(TAU * p) + 20;
+  const a = 0.3 * Math.cos(TAU * p) + 20;
+  const b = 0.3 * Math.sin(TAU * p) + 20;
   for (let y = y0; y < y1; y += 2) for (let x = 0; x < W; x += 4) {
     const m = noise(x / 74 - a, y / 26 + b, seed);
     if (m > 0.56) for (let j = 0; j < 2; j++) for (let i = 0; i < 4; i++) if (f[(y + j) * W + x + i] >= 0) paint((y + j) * W + x + i, m);
@@ -980,8 +988,8 @@ function amberScene(mode) {
   return (amberCache[mode] = {
     P, night, sky, far, land, trunks, crowns, prop,
     plants: [...flora, ...tufts].sort((a, b) => a.y - b.y),
-    clouds: belt([[480, 46, 90, 26], [372, 50, 104, 30], [288, 24, 46, 8], [176, 30, 62, 12], [96, 44, 96, 26], [-4, 38, 90, 24], [-110, 46, 90, 26]], 180, 40),
-    bank: belt(Array.from({ length: 11 }, (_, i) => [440 - i * 50, 82, 74, 12 + 8 * hash(i % 9, 1, 181)]), 190, 14),
+    clouds: billow([[480, 46, 90, 26], [372, 50, 104, 30], [288, 24, 46, 8], [176, 30, 62, 12], [96, 44, 96, 26], [-4, 38, 90, 24], [-110, 46, 90, 26]], 180, 40),
+    bank: billow(Array.from({ length: 11 }, (_, i) => [440 - i * 50, 82, 74, 12 + 8 * hash(i % 9, 1, 181)]), 190, 14),
   });
 }
 
@@ -1014,20 +1022,19 @@ function amberOrchard(f, p, mode) {
     const arm = i ? Math.ceil(i / 2) : 0;
     const x = lerp(-40, 440, u) - arm * 8;
     const y = 34 - 8 * Math.sin(u * 3) + arm * (i % 2 ? 4 : -3) + wave(p, 6, i * 0.13) * 0.8;
-    if (!night) drawBird(f, x, y, P.bird, p, 34, i * 0.17);
-    else if (i < 5) drawBird(f, 150 + 110 * wave(p, 1, i * 0.09) + 20 * wave(p, 5, i * 0.21), 58 + 16 * wave(p, 3, i * 0.17), P.bird, p, 90, i * 0.21);
+    if (!night) drawBird(f, x, y, P.bird, p, 51, i * 0.17);
+    else if (i < 5) drawBird(f, 150 + 110 * wave(p, 1, i * 0.09) + 20 * wave(p, 5, i * 0.21), 58 + 16 * wave(p, 3, i * 0.17), P.bird, p, 135, i * 0.21);
   }
   over(f, S.far);
   // Valley mist slides along the foot of the ridges.
   for (let y = 78; y < 101; y++) for (let x = 0; x < W; x += 2) {
-    const m = noise(x / 40 + 3 * Math.cos(TAU * p) + 9, y / 5 + 2 * Math.sin(TAU * p) + 9, 205) - 0.42 + (y - 88) / 70;
+    const m = noise(x / 40 + 0.5 * Math.cos(TAU * p) + 9, y / 5 + 0.6 * Math.sin(TAU * p) + 9, 205) - 0.42 + (y - 88) / 70;
     if (m > 0) for (let i = y * W + x; i < y * W + x + 2; i++) f[i] = screen(f[i], P.mist, Math.min(0.5, Math.ceil(m * 7) / 8));
   }
-  // A balloon drifts over the ridges by day.
+  // A balloon hangs over the ridges by day. It climbs into one breeze and sinks back into another.
   if (!night) {
-    const u = frac(p + 0.35);
-    const x = lerp(-20, 404, u);
-    const y = 50 - 14 * Math.sin(u * Math.PI) + wave(p, 3) * 1.2;
+    const x = 128 + 16 * wave(p, 1);
+    const y = 45 - 8 * Math.cos(TAU * p) + wave(p, 3) * 0.8;
     for (let j = -8; j <= 9; j++) { const w = j < 1 ? Math.sqrt(64 - j * j) : 8 - j * 0.72; for (let i = -Math.round(w); i <= w; i++) { const s = Math.floor(((i / (w + 0.5) + 1) / 2) * 6); put(f, x + i, y + j, mix([0xc9564a, 0xf6dcae, 0xd96a4c, 0xffe9bd, 0xe07f52, 0xf3c98c][s], j < -3 ? 0xfff0cc : 0x9c5a68, j < -3 ? 0.35 : Math.abs(i) > w - 1.2 ? 0.4 : 0.1)); } }
     stroke(f, x - 2, y + 9, x - 1, y + 12, 0x8a5f5c); stroke(f, x + 2, y + 9, x + 1, y + 12, 0x8a5f5c); box(f, x - 1, y + 12, 3, 2, 0x7a4a48);
   }
@@ -1070,7 +1077,7 @@ function amberOrchard(f, p, mode) {
 
   if (night) stroke(f, 72, 118, 72 + Math.round(1.4 * wave(p, 5, 0.1)), 144, 0x3a2a40);
   // Crowns ripple as gusts pass.
-  const sway = (x, y) => { const g = gust(p, x) * smooth(150, 84, y); return [g * 2.6 + 1.1 * wave(p, 13, -x / 38 + y / 60), 0.7 * wave(p, 11, x / 30 + y / 44)]; };
+  const sway = (x, y) => { const g = gust(p, x) * smooth(150, 84, y); return [g * 2.6 + 1.1 * wave(p, 9, -x / 38 + y / 60), 0.7 * wave(p, 8, x / 30 + y / 44)]; };
   drawSway(f, S.crowns, [0, 66, 136, 150], sway);
   drawSway(f, S.crowns, [276, 78, 383, 164], sway);
   if (night) {
@@ -1081,7 +1088,7 @@ function amberOrchard(f, p, mode) {
   // Leaves: some tumble from the crowns and settle, others ride the wind across the valley.
   for (let i = 0; i < 46; i++) {
     const wind = i % 2;
-    const u = frac(p * (wind ? 1 + (i % 3) : 2) + hash(i, 1, 211));
+    const u = frac(p * (wind ? 1 + (i % 4 === 1) : 2) + hash(i, 1, 211));
     const r = P.leaves[i % 3];
     const ink = { a: r[night ? 6 : 5], b: r[night ? 4 : 3] };
     const spin = LEAF[Math.floor(frac(u * (wind ? 9 : 6) + i * 0.3) * LEAF.length)];
@@ -1211,7 +1218,7 @@ function loopNoise(u, v, period, s) {
 }
 
 // Falling water: streaks scroll down, the sheet frays and thins to mist at the foot.
-function drawFall(f, r, p, { x, y, w, len, fade = 0.5, seed, turns = 5, lip = flat }) {
+function drawFall(f, r, p, { x, y, w, len, fade = 0.5, seed, turns = 9, lip = flat }) {
   for (let j = 0; j < len; j++) {
     const t = j / len;
     const hw = w / 2 + t * w * 0.32;
@@ -1484,11 +1491,11 @@ function harborScene(mode) {
     for (let q = 0; q < N; q++) if (L[q] >= 0) L[q] = mix(L[q], P.sky[Math.min(P.sky.length - 1, Math.floor((((q / W) | 0) / 212) * P.sky.length))], 0.5 + i * 0.06);
     return L;
   });
-  const deck = (n, y, w, h, s, count) => belt(Array.from({ length: n + 2 }, (_, i) => [W + 60 - i * ((W + 120) / n), y + 3 * hash(i, 1, s), w, h * (0.65 + 0.6 * hash(i, 2, s))]), s, count, 0.66);
+  const deck = (n, y, w, h, s, count) => billow(Array.from({ length: n + 2 }, (_, i) => [W + 60 - i * ((W + 120) / n), y + 3 * hash(i, 1, s), w, h * (0.65 + 0.6 * hash(i, 2, s))]), s, count, 0.66);
   return (harborCache[mode] = {
     P, night, sky, isle, bloom, islets,
-    high: belt([[470, 74, 100, 32], [350, 70, 110, 34], [246, 26, 60, 9], [150, 82, 60, 10], [30, 84, 110, 34], [-90, 78, 100, 30]], 401, 44),
-    low: belt([[480, 118, 90, 22], [372, 116, 90, 24], [262, 104, 60, 8], [120, 110, 60, 8], [18, 118, 96, 24], [-100, 118, 90, 22]], 411, 36),
+    high: billow([[470, 74, 100, 32], [350, 70, 110, 34], [246, 26, 60, 9], [150, 82, 60, 10], [30, 84, 110, 34], [-90, 78, 100, 30]], 401, 44),
+    low: billow([[480, 118, 90, 22], [372, 116, 90, 24], [262, 104, 60, 8], [120, 110, 60, 8], [18, 118, 96, 24], [-100, 118, 90, 22]], 411, 36),
     seaBack: deck(6, 213, 150, 36, 421, 32), seaMid: deck(5, 226, 176, 34, 431, 24), seaFront: deck(4, 242, 220, 40, 441, 24),
   });
 }
@@ -1520,9 +1527,9 @@ function drawPennant(f, r, p, x, y, len, ph, dir = 1) {
 
 function drawAirship(f, S, p) {
   const { P, night } = S;
-  const cx = Math.round(((109 + 514 * p + 75) % 514) - 75);
-  if (cx > 440 || cx < -74) return;
-  const cy = Math.round(31 - 6 * wave(p, 1) + 0.7 * wave(p, 5));
+  // She waits for the dock and rides the breeze with her engine at a walk.
+  const cx = Math.round(109 + 18 * wave(p, 1));
+  const cy = Math.round(31 - 4 * wave(p, 2, 0.1) + 0.7 * wave(p, 5));
   const C = P.cloth;
   // Tail fins sit behind the envelope.
   for (const [dir, h, x0] of [[-1, 15, -50], [1, 11, -48]]) for (let j = 0; j < h; j++) for (let i = 0; i < 22 - j * 0.9; i++) {
@@ -1605,7 +1612,7 @@ function drawAirship(f, S, p) {
   drawPennant(f, P.red, p, gx + 1, gy - 6, 9, 0.2, -1);
   box(f, gx + 2, gy - 7, 1, 10, P.iron[1]);
   // Steam from the engine.
-  for (let i = 0; i < 6; i++) { const t = frac(p * 20 + i / 6); const q = 1 + t * 2.4; for (let b = -Math.ceil(q); b <= q; b++) for (let a = -Math.ceil(q); a <= q; a++) if (a * a + b * b <= q * q) blend(f, gx - 9 - t * 26 + a, gy + 5 - 3 * t + b, P.smoke[b < 0 ? 2 : 1], 0.5 * (1 - t)); }
+  for (let i = 0; i < 6; i++) { const t = frac(p * 14 + i / 6); const q = 1 + t * 2.4; for (let b = -Math.ceil(q); b <= q; b++) for (let a = -Math.ceil(q); a <= q; a++) if (a * a + b * b <= q * q) blend(f, gx - 9 - t * 26 + a, gy + 5 - 3 * t + b, P.smoke[b < 0 ? 2 : 1], 0.5 * (1 - t)); }
   if (night) {
     for (const [x, y] of [[gx + 62, gy + 2], [gx - 2, gy + 1]]) { pool(f, x, y, 11, 0xffb050, 0.6, screen, 1, 4); box(f, x, y - 1, 2, 3, 0xffe7a0); }
     pool(f, gx + 28, gy + 5, 26, 0xffa850, 0.45, shine, 0.5);
@@ -1660,7 +1667,7 @@ function skyHarbor(f, p, mode) {
   for (const [i, L] of S.islets.entries()) {
     const dy = Math.round(1.5 * wave(p, 2, i * 0.31));
     for (let y = 96; y < 176; y++) for (let x = 138; x < 250; x++) { const c = L[clamp(y - dy, 0, H - 1) * W + x]; if (c >= 0) f[y * W + x] = c; }
-    if (i === 0) drawFall(f, P.water.map((c) => mix(c, P.sky[6], 0.42)), p, { x: 189, y: 134 + dy, w: 3, len: 44, fade: 0.35, seed: 472, turns: 4 });
+    if (i === 0) drawFall(f, P.water.map((c) => mix(c, P.sky[6], 0.42)), p, { x: 189, y: 134 + dy, w: 3, len: 44, fade: 0.35, seed: 472, turns: 6 });
   }
   if (night) {
     // Paper lanterns lift off from the left dock.
@@ -1682,17 +1689,17 @@ function skyHarbor(f, p, mode) {
   drawAirship(f, S, p);
   for (let i = 0; i < 7; i++) {
     const u = frac(p + 0.3 + (i > 3 ? 0.42 : 0));
-    drawBird(f, lerp(404, -30, u) + (i % 4) * 9 + 4 * wave(p, 4, i * 0.2), 92 + (i % 4) * 5 + (i > 3 ? 40 : 0) - 26 * u + 3 * wave(p, 5, i * 0.17), P.bird, p, 40 + i, i * 0.23);
+    drawBird(f, lerp(404, -30, u) + (i % 4) * 9 + 4 * wave(p, 4, i * 0.2), 92 + (i % 4) * 5 + (i > 3 ? 40 : 0) - 26 * u + 3 * wave(p, 5, i * 0.17), P.bird, p, 60 + i, i * 0.23);
   }
   for (const c of S.seaBack(p)) drawCloud(f, c, P.sea, P.sun[0], 0.8);
-  drawWhale(f, P, p, 0.62, 0.22, 142, 222, 120, 44);
+  drawWhale(f, P, p, 0.54, 0.32, 142, 222, 120, 44);
   for (const c of S.seaMid(p)) drawCloud(f, c, P.sea, P.sun[0], 0.95);
 
   drawRotor(f, P, p, 70, 109, 14, 14, 0.2);
   over(f, S.isle);
   drawRotor(f, P, p, 29, 96, 20, 10, 0);
   drawRotor(f, P, p, 70, 109, 14, 14, 0.2);
-  drawSway(f, S.bloom, [344, 90, 383, 142], (x, y) => [(gust(p, x) - 0.5) * 2 * smooth(140, 104, y) + 0.8 * wave(p, 11, -x / 26 + y / 40) * smooth(126, 112, y), 0]);
+  drawSway(f, S.bloom, [344, 90, 383, 142], (x, y) => [(gust(p, x) - 0.5) * 2 * smooth(140, 104, y) + 0.8 * wave(p, 8, -x / 26 + y / 40) * smooth(126, 112, y), 0]);
   drawRotor(f, P, p, 352, 110, 18, 12, 0.5);
   drawSmoke(f, p, 43, 112, P.smoke, { rise: 28, drift: 20, r1: 4, a: 0.62, seed: 4 });
   drawSmoke(f, p, 316, 121, P.smoke, { rise: 24, drift: 16, a: 0.55, seed: 6 });
@@ -1727,7 +1734,7 @@ function skyHarbor(f, p, mode) {
   const bite = during(p, 0.3, 0.4, 0.02);
   const tip = [244, 140 + bite * 3];
   stroke(f, 256, 144, tip[0], tip[1], P.wood[5]);
-  const float = [236 + 2 * wave(p, 3), 186 + 2 * wave(p, 5) + bite * 4];
+  const float = [236 + 2 * wave(p, 3), 199 + 1.4 * wave(p, 5) + bite * 3];
   for (let k = 0; k <= 46; k++) { const u = k / 46; blend(f, lerp(tip[0], float[0], u * u), lerp(tip[1], float[1], u), P.pale, 0.4); }
   box(f, float[0] - 1, float[1], 2, 2, P.red[4]);
   sprite(f, 253, 136 + (bite > 0.5 ? 1 : 0), art(`
@@ -1767,13 +1774,13 @@ function skyHarbor(f, p, mode) {
   for (const c of S.seaFront(p)) drawCloud(f, c, P.sea, P.sun[0]);
   // Petals ride the updraft.
   for (let i = 0; i < 22; i++) {
-    const t = frac(p * (2 + (i % 2)) + hash(i, 1, 491));
+    const t = frac(p * (1 + (i % 2)) + hash(i, 1, 491));
     blend(f, 368 - 150 * t * (0.5 + hash(i, 2, 491)) + 5 * Math.sin(t * 14 + i), 108 + 76 * t * hash(i, 3, 491) - 26 * t + 4 * Math.sin(t * 9 + i * 2), i % 3 ? P.petal : P.pale, smooth(0, 0.1, t) * (1 - smooth(0.75, 1, t)));
   }
   if (night) {
     for (const [x, y, r] of [[66, 133, 30], [106, 131, 30], [290, 140, 28]]) { const k = 0.62 + 0.05 * wave(p, 8, x / 90) + 0.03 * wave(p, 19, x / 50); pool(f, x, y, r, 0xffa650, k); pool(f, x, y, 9, 0xffd080, k * 0.7, screen, 1, 3); }
     for (const [x, y] of [[34, 137], [45, 137], [19, 128], [310, 140], [320, 140]]) pool(f, x, y, 13, 0xffa650, 0.42);
-  } else for (let i = 0; i < 3; i++) drawBird(f, 96 + 46 * wave(p, 1, i * 0.33), 172 + 12 * wave(p, 2, i * 0.33 + 0.1), P.pale, p, 36, i * 0.4);
+  } else for (let i = 0; i < 3; i++) drawBird(f, 96 + 46 * wave(p, 1, i * 0.33), 172 + 12 * wave(p, 2, i * 0.33 + 0.1), P.pale, p, 54, i * 0.4);
 }
 
 // ================================================================ Windmill Meadow
@@ -1936,47 +1943,74 @@ const BANK_R = spline([[111, 132], [113, 129.6], [115, 129], [117, 124.6], [119,
 const LANE = spline([[116, 136], [132, 141], [160, 147], [196, 150], [232, 149], [262, 145], [292, 141]]);
 const inBrook = (x, y, pad = 0) => y > 111 && x > BANK_L(y) - pad && x < BANK_R(y) + pad;
 
-// A hamlet, drawn house by house: R lit roof, r shaded roof, w wall, s shaded wall, p window, k door.
+// A hamlet, drawn house by house. R lit roof, r eaves and shaded tiles, q chimney, w lit wall, s shaded
+// wall, p window, k door. The light comes from the left, so each right-hand wall falls into shade.
 const HAMLET = [art(`
-  ..rR....
-  .rRRRr..
-  RRrRRRr.
-  rRRRrRRr
-  .wwwwwsr
-  .wpwkws.
-  .wwwkss.`), art(`
-  ....RR...
-  ..RRRrRr.
-  .RRrRRRRr
-  RRRRrRrRr
-  r.rrRRRr.
-  .wwwwrws.
-  .wpwwpws.
-  ..wwwwss.`), art(`
-  .RR....
-  RRRRr..
-  RrRRRRr
-  rRRrRrr
-  .wwwws.
-  .pwkws.
-  .wwkss.`)];
-const STEEPLE = art(`
-  ...g...
-  ...R...
-  ..rR...
-  ..RRr..
-  ..RrR..
-  .RRRRr.
-  .RrRRr.
-  RRRrRRr
-  rRRRrr.
-  .wwwws.
-  .wpwws.
-  .wwwwss
-  .wwwws.
-  .wwpws.
-  wwwwws.
-  wwwwwss`);
+  ...........q...
+  ....rRRRRRRqRR.
+  ...rwrRRRRRRRR.
+  ..rwwwrRRRrRRRR
+  .rwwwwwrRRRRRRR
+  .wwwpwwrrrrrrrr
+  .wwwwwwssssssss
+  .wpwkwwspssspss
+  .wwwkwwssssssss
+  .wwwkwwssssssss`), art(`
+  .q.........
+  .qRRRRRRR..
+  .RRRRrRRRR.
+  RRRRRRRRrRR
+  RRrRRRRRRRR
+  rrrrrrrrrrr
+  .wwwwwwwwss
+  .wpwwkwpwss
+  .wwwwkwwwss
+  .wwwwkwwwss`), art(`
+  ....r....
+  ...rwr...
+  ..rwwwr..
+  .rwwwwsr.
+  rwwwpwssr
+  .wwwwwss.
+  .wpwpwss.
+  .wwwwwss.
+  .wwwwwss.
+  .wpwkwss.
+  .wwwkwss.`), art(`
+  .....RRRRRRR..
+  ....RRRRRRrRR.
+  ....RRrRRRRRRR
+  ....rrrrrrrrrr
+  .RRRRwwwwwwwss
+  RRRrRwpwwkwpss
+  rrrrrwwwwkwwss
+  .wpwwwwwwkwwss
+  .wwwwwwwwkwwss`)];
+const CHURCH = art(`
+  ....g.............
+  ...ggg............
+  ....g.............
+  ....R.............
+  ...RRr............
+  ...RRr............
+  ...RRr............
+  ..RRRrr...........
+  ..RRRrr...........
+  ..RRRrr...........
+  .RRRRrrr..........
+  .rrrrrrr..........
+  ..wwwss...........
+  ..wpwss...........
+  ..wpwss...........
+  ..wwwssRRRRRRRRR..
+  ..wwwsRRRRRrRRRRR.
+  ..wpwsRRrRRRRRRRRR
+  ..wwwsrrrrrrrrrrrr
+  ..wwwswwwwwwwwwss.
+  ..wwwswpwwpwwpwss.
+  ..wkwswpwwpwwpwss.
+  ..wkwswwwwwwwwwss.
+  ..wkwswwwwwwwwwss.`);
 
 const SHEEP = [art(`
   .wwwww..
@@ -2064,12 +2098,21 @@ function meadowScene(mode) {
       put(land, x, y, pick(P.ridges[k], clamp(v, 0, 0.999)));
     }
   }
-  // Village: a steeple and a few roofs, tucked behind the wood.
-  const roofs = { R: P.roof[2], r: P.roof[1], w: P.wall, s: mix(P.wall, P.roof[0], 0.3), p: P.pane, k: P.roof[0], g: P.dirt[4] };
-  for (const [x, y, n, flip] of [[202, 92, 1, 0], [212, 93, 0, 1], [230, 92, 0, 0], [240, 94, 2, 1]]) sprite(land, x, y, HAMLET[n], roofs, Boolean(flip));
-  sprite(land, 221, 83, STEEPLE, roofs);
   // Strip fields run down from the village to the hill.
   for (let x = 188; x < 258; x++) for (let y = 99; y < HILL(x) + 1; y++) if (y > 99 + 2.5 * Math.abs(jag(x / 5, 529))) put(land, x, y, pick(P.wood, clamp(0.72 + (Math.floor((x + y * 2) / 9) % 2 ? 0.12 : -0.08) + (noise(x / 3, y, 528) - 0.5) * 0.3, 0, 0.999)));
+  // The village stands on those fields: a church among gabled houses, with gardens round their feet.
+  const roofs = { R: P.roof[2], r: P.roof[1], q: P.roof[0], w: P.wall, s: mix(P.wall, P.roof[0], 0.32), p: P.pane, k: P.roof[0], g: night ? P.dirt[4] : P.roof[0] };
+  const grove = (x, y, w, h, seed) => crown(land, P.wood, [[x, y - h * 0.45, w, h * 0.55]], seed, -0.5, -0.04, 0.6);
+  grove(213, 101, 2.6, 13, 561); // a poplar beside the tower
+  const place = (x, foot, rows) => sprite(land, x, foot - rows.length + 1, rows, roofs);
+  place(214, 102, CHURCH);
+  place(231, 102, HAMLET[2]);
+  place(203, 104, HAMLET[0]);
+  place(237, 106, HAMLET[1]);
+  place(223, 108, HAMLET[3]);
+  grove(220, 108, 2.4, 5, 562);
+  grove(238, 109, 2.4, 4, 563);
+  grove(250, 109, 3, 8, 564);
   for (let i = 0; i < 15; i++) { const x = 192 + i * 4.4; const s = 2 + 1.6 * hash(i, 1, 527); crown(land, P.wood, [[x, HILL(x) - s * 0.7, s * 1.2, s]], 525 + i, -0.5, -0.06, 0.6); }
   // Woods on the skyline, back to front.
   for (let i = 0; i < 74; i++) {
@@ -2189,18 +2232,22 @@ function meadowScene(mode) {
     .kodkdok..kd.....
     ..kookk..........`), cart);
   for (const [x, c] of [[372, 2], [377, 4]]) { box(land, x, 144, 4, 3, night ? 0x4a2c40 : 0xb4583e); box(land, x, 144, 4, 1, night ? 0x6e4454 : 0xdd8258); for (let i = 0; i < 6; i++) put(land, x - 1 + i, 141 + (i % 3), i % 2 ? P.dots[c] : P.grass[5]); }
-  // Hives under the sapling.
-  const hive = night ? inks({ r: "5a4a66", w: "7484a0", s: "46557a", k: "101632" }) : inks({ r: "c46a4a", w: "fbf3da", s: "cfc6a6", k: "4c4038" });
-  for (const [x, y, flip] of [[133, 156, false], [144, 159, true]]) { sprite(land, x, y, art(`
-    ..rrrr..
-    rrrrrrrr
-    rwwwwwrr
-    .wwwwws.
-    .wsssss.
-    .sswwws.
-    .wwkkws.
-    ..wwwws.
-    .ss..s..`), hive, flip); rooted(land, P.grass.slice(3), P.shade, x, x + 8, () => y + 9, [1, 2, 0, 0, 1, 0, 3, 1, 2]); }
+  // Two straw skeps on their stands: coiled rope walls, a dark flight hole and a weathered board.
+  const hive = night ? inks({ h: "9b9290", H: "6f6b7c", s: "474765", k: "101632", b: "2e2b49" }) : inks({ h: "f6da94", H: "dcb163", s: "a87a3e", k: "40291f", b: "7d5739" });
+  for (const [x, y, flip] of [[133, 155, false], [144, 158, true]]) {
+    sprite(land, x, y, art(`
+      ...hh...
+      ..hHHs..
+      .hHHHHs.
+      .ssssss.
+      hhHHHHHs
+      ssssssss
+      hHHkkHHs
+      ssskksss
+      bbbbbbbb
+      .b....b.`), hive, flip);
+    rooted(land, P.grass.slice(3), P.shade, x, x + 8, () => y + 10, [1, 2, 0, 0, 1, 0, 3, 1, 2]);
+  }
   // Tree shadows and trunks.
   for (const [x, y, rx, ry] of [[42, 139, 30, 4], [16, 142, 15, 3], [95, 126, 10, 2]]) for (let j = -ry; j <= ry; j++) for (let i = -rx; i <= rx; i++) if ((i / rx) ** 2 + (j / ry) ** 2 < 1 - 0.3 * hash((x + i) >> 1, y + j, 572) && !inBrook(x + i, y + j)) blend(land, x + i, y + j, P.shade, P.shadeA);
   limb(land, P.bark, 37, 141, 37, 112, 4.6, 3, 1, 573, -0.9, hand(0.4, -0.4, 0.9, 0, -0.5, 0.6, 0)); limb(land, P.bark, 34, 138, 24, 142, 2.4, 0.5, 0, 574); limb(land, P.bark, 40, 138, 51, 141, 2.4, 0.5, 0, 575);
@@ -2267,8 +2314,8 @@ function meadowScene(mode) {
   plants.sort((a, b) => a.y - b.y);
   return (meadowCache[mode] = {
     P, night, sky, land, water, crowns, built, low, plants,
-    clouds: belt([[470, 44, 110, 26], [366, 40, 100, 24], [262, 34, 86, 16], [166, 44, 96, 22], [72, 58, 74, 14], [-14, 46, 96, 24], [-120, 44, 110, 26]], 601, 42),
-    far: belt([[460, 76, 80, 14], [360, 78, 90, 16], [250, 74, 70, 12], [150, 78, 80, 15], [40, 76, 80, 14], [-70, 76, 80, 14]], 611, 26),
+    clouds: billow([[470, 44, 110, 26], [366, 40, 100, 24], [262, 34, 86, 16], [166, 44, 96, 22], [72, 58, 74, 14], [-14, 46, 96, 24], [-120, 44, 110, 26]], 601, 42),
+    far: billow([[460, 76, 80, 14], [360, 78, 90, 16], [250, 74, 70, 12], [150, 78, 80, 15], [40, 76, 80, 14], [-70, 76, 80, 14]], 611, 26),
   });
 }
 
@@ -2284,9 +2331,9 @@ function windmillMeadow(f, p, mode) {
   for (const c of S.far(p)) drawCloud(f, c, P.cloud, 54, night ? 0.4 : 0.55);
   for (const c of S.clouds(p)) drawCloud(f, c, P.cloud, 54, night ? 0.62 : 0.95);
   // Swallows sweep over the woods.
-  if (!night) for (let i = 0; i < 8; i++) drawBird(f, 190 + 150 * wave(p, 1, i * 0.035) + 9 * wave(p, 5, i * 0.2), 74 + 13 * wave(p, 2, i * 0.04) + 5 * wave(p, 7, i * 0.23), P.bird, p, 38, i * 0.21);
+  if (!night) for (let i = 0; i < 8; i++) drawBird(f, 190 + 150 * wave(p, 1, i * 0.035) + 9 * wave(p, 5, i * 0.2), 74 + 13 * wave(p, 2, i * 0.04) + 5 * wave(p, 7, i * 0.23), P.bird, p, 90, i * 0.21);
   over(f, S.land);
-  drawSmoke(f, p, 215, 90, P.smoke, { n: 7, rise: 18, drift: 12, r1: 2.6, a: 0.6, seed: 5 });
+  drawSmoke(f, p, 238, 95, P.smoke, { n: 7, rise: 20, drift: 14, r1: 2.6, a: 0.6, seed: 5 });
 
   // Brook: long streaks slide with the current, short glints flicker across it.
   for (let y = 111; y < H; y++) {
@@ -2300,8 +2347,8 @@ function windmillMeadow(f, p, mode) {
       let v;
       if (fall) v = 0.62 + (loopNoise(x / 1.5, y / 4 - p * 96, 8, 631) - 0.5) * 0.9 + (y > 160 ? 0.3 : y === 152 ? 0.4 : 0);
       else {
-        const s = loopNoise((u * (b - a)) / (3.2 * scale), y / (4.6 * scale) - p * (y < 152 ? 72 : 48), 8, 632);
-        const g = loopNoise((x + 6 * wave(p, 2, y / 40)) / (6 * scale), y / 1.4 - p * 16, 16, 633);
+        const s = loopNoise((u * (b - a)) / (3.2 * scale), downstream(y, 110, 60) / 4.6 - p * (y < 152 ? 72 : 48), 8, 632);
+        const g = loopNoise((x - a) / (6 * scale), downstream(y, 110, 60) / 1.1 - p * 112, 16, 633);
         v = 0.3 + 0.34 * (1 - Math.abs(u - 0.42) * 1.5) + (s - 0.5) * 0.5 + (g > 0.74 ? 0.26 : g < 0.22 ? -0.12 : 0) + (u < 0.1 ? 0.1 : u > 0.9 ? -0.14 : 0);
         if (y < 172 && y >= 164) v += (0.5 * (172 - y)) / 8 * loopNoise(x / 2, y / 2 - p * 48, 8, 634) * 1.4;
       }
@@ -2349,7 +2396,7 @@ function windmillMeadow(f, p, mode) {
   }
 
   // Tree crowns ripple in the breeze.
-  drawSway(f, S.crowns, [0, 72, 112, 136], (x, y) => { const g = gust(p, x) * smooth(132, 86, y); return [g * 2 + 0.9 * wave(p, 13, -x / 34 + y / 50), 0.6 * wave(p, 11, x / 28 + y / 40)]; });
+  drawSway(f, S.crowns, [0, 72, 112, 136], (x, y) => { const g = gust(p, x) * smooth(132, 86, y); return [g * 2 + 0.9 * wave(p, 9, -x / 34 + y / 50), 0.6 * wave(p, 8, x / 28 + y / 40)]; });
 
   over(f, S.built);
 
@@ -2364,7 +2411,7 @@ function windmillMeadow(f, p, mode) {
   if (night) {
     // Mist settles in the hollows.
     for (let y = 104; y < 176; y++) for (let x = 0; x < W; x += 2) {
-      const m = noise(x / 46 + 2.4 * Math.cos(TAU * p) + 9, y / 5 + 1.6 * Math.sin(TAU * p) + 9, 671) - 0.62 + 0.1 * Math.exp(-(((y - 140) / 12) ** 2));
+      const m = noise(x / 46 + 0.5 * Math.cos(TAU * p) + 9, y / 5 + 0.6 * Math.sin(TAU * p) + 9, 671) - 0.62 + 0.1 * Math.exp(-(((y - 140) / 12) ** 2));
       if (m > 0) for (let q = 0; q < 2; q++) { const i = y * W + x + q; if (S.built[i] < 0) f[i] = screen(f[i], 0x7f9cc8, Math.min(0.26, Math.ceil(m * 8) * 0.07)); }
     }
     const k = 0.62 + 0.04 * wave(p, 7) + 0.03 * wave(p, 17);
@@ -2441,10 +2488,11 @@ const ALPS = {
 
 const RAIL_Y = 164;
 const TRAIN_LEN = 262;
-// Two passes per loop on the original timing. The train is off screen when it wraps.
-const trainX = (p) => ((49 + 1344 * p + 268) % 672) - 268;
-// Seconds since the engine's nose last passed x.
-const sincePass = (p, x) => frac(p * 2 - (x - 49 - TRAIN_LEN) / 672) * 12;
+// Leave the viaduct empty for 12 seconds between crossings.
+const PASS = 970;
+const trainX = (p) => ((49 + PASS * p + 268) % PASS) - 268;
+// Time since the engine's nose last passed x, in units of 1.5 seconds.
+const sincePass = (p, x) => frac(p - (x - 49 - TRAIN_LEN) / PASS) * 24;
 
 const ARCHES = [164, 215, 266];
 // Shores of the river, with coves, spits and ice shelves. The middle and half width guide the floes.
@@ -2706,9 +2754,14 @@ function alpsScene(mode) {
   paintSnow(land, P.snow, 0, 383, hills[1], () => 172, 744, 0);
   const lit = night ? P.glass[2] : P.glass[1];
   const roofs = { R: P.snow[7], r: P.snow[3], w: P.wood[2], s: P.wood[1], p: lit, k: P.wood[0], g: P.gold[2] };
-  for (const [x, y, n, flip] of [[231, 144, 0, 1], [243, 146, 2, 0], [263, 144, 1, 0]]) { rooted(land, P.snow.slice(4), P.shade, x, x + 8, () => y + 7, [1, 1, 0, 1, 0, 0, 1, 2, 1]); sprite(land, x, y, HAMLET[n], roofs, Boolean(flip)); }
-  sprite(land, 253, 135, STEEPLE, { ...roofs, R: P.red[4], r: P.red[2], w: P.stone[4], s: P.stone[2] });
-  for (const [x, y] of [[254, 141], [255, 139], [256, 137], [257, 140], [254, 142], [259, 142]]) put(land, x, y, P.snow[7]);
+  const chapel = { ...roofs, R: P.red[4], r: P.red[2], w: P.stone[4], s: P.stone[2], k: P.wood[1] };
+  for (const [x, foot, rows, ink] of [[243, 151, CHURCH, chapel], [262, 152, HAMLET[1], roofs], [228, 152, HAMLET[0], roofs], [274, 153, HAMLET[2], roofs]]) {
+    rooted(land, P.snow.slice(4), P.shade, x + 1, x + rows[0].length - 2, () => foot, [1, 1, 0, 1, 0, 0, 1, 2, 1]);
+    sprite(land, x, foot - rows.length + 1, rows, ink);
+  }
+  // Snow lies along the nave roof and clings to the windward side of the spire.
+  for (let x = 250; x < 260; x++) put(land, x, 143, P.snow[7]);
+  for (const [x, y] of [[247, 132], [246, 133], [246, 136], [245, 138], [244, 139], [250, 144], [251, 144], [254, 144], [258, 144]]) put(land, x, y, P.snow[6]);
   for (const [x, y, h] of [[4, 158, 34], [18, 161, 40], [33, 160, 32], [46, 163, 25], [60, 162, 34], [75, 163, 24], [88, 163, 28], [102, 163, 18], [116, 163, 14], [292, 163, 15], [304, 163, 24], [318, 163, 32], [331, 163, 26], [346, 161, 42], [362, 163, 30], [376, 161, 38], [386, 163, 30], [198, 162, 12], [207, 163, 15], [150, 163, 12]]) { for (let i = -h * 0.3; i < h * 0.3; i++) blend(land, x + i + 3, y, P.shade, P.shadeA); pine(land, P.pine, P.snow, x, y, h, 751 + x); }
 
   // The gorge behind the arches: river, ice shelves, far snow.
@@ -2864,7 +2917,7 @@ function alpsScene(mode) {
   ]) heaped(track, P, a, b, () => 168, rise, hang);
   return (alpsCache[mode] = {
     P, night, sky, land, river, track, train: paintTrain(P, night),
-    clouds: belt([[480, 48, 96, 16], [372, 62, 110, 20], [256, 50, 90, 13], [158, 60, 96, 18], [40, 72, 110, 20], [-90, 58, 100, 16]], 801, 34),
+    clouds: billow([[480, 48, 96, 16], [372, 62, 110, 20], [256, 50, 90, 13], [158, 60, 96, 18], [40, 72, 110, 20], [-90, 58, 100, 16]], 801, 34),
   });
 }
 
@@ -2921,8 +2974,8 @@ function snowlineExpress(f, p, mode) {
     const i = y * W + x;
     if (!S.river[i]) continue;
     const s = 1 + (y - 170) / 22;
-    const a = loopNoise(x / (4 * s), y / (1.2 * s) - p * 24, 8, 841);
-    const b = loopNoise(x / (9 * s) + 9, y / (2.4 * s) - p * 16, 8, 842);
+    const a = loopNoise((x - RIVER(y)) / (4 * s), downstream(y, 170, 22) / 1.2 - p * 72, 8, 841);
+    const b = loopNoise((x - RIVER(y)) / (9 * s) + 9, downstream(y, 170, 22) / 2.4 - p * 40, 8, 842);
     let v = 0.3 + (b - 0.5) * 0.5 + (a > 0.72 ? 0.28 : 0) - (y - 190) * 0.003;
     // Arch shadows darken the water, the open sky lights it.
     if (Math.abs(((x - 164 + 25) % 51) - 25) > 15 && y > 200) v -= 0.12;
@@ -2990,7 +3043,7 @@ function snowlineExpress(f, p, mode) {
   }
 
   // Deer graze above the right bank and look up when the train comes; a hare bolts.
-  const alert = sincePass(p, 250) < 4 || sincePass(p, 250) > 11.4;
+  const alert = sincePass(p, 250) < 4 || sincePass(p, 250) > 23.4;
   for (const [i, [x, y, flip]] of [[321, 185, 0], [354, 172, 1]].entries()) {
     const up = alert || wave(p, 3 + i, 0.3 * i) > 0.5;
     for (let q = 0; q < 10; q++) blend(f, x + q + 1, y + 11, P.shade, P.shadeA);
@@ -3004,18 +3057,19 @@ function snowlineExpress(f, p, mode) {
   if (night) {
     const k = 0.62 + 0.04 * wave(p, 9) + 0.03 * wave(p, 21);
     for (const [x, y, r, s] of [[99, 197, 20, 1], [107, 205, 26, 0.34], [87, 204, 14, 0.4], [238, 150, 9, 0.8], [256, 144, 10, 1], [268, 150, 9, 0.8]]) pool(f, x, y, r, 0xffa64c, k * (y > 180 ? 0.8 : 0.6), shine, s);
+    const headlamp = X + 259;
     if (visible) {
       // Window light races over the snow, the parapet and the river.
       for (const c of [31, 96]) { pool(f, X + c, 169, 40, 0xffa64c, 0.62, shine, 0.24); pool(f, X + c, 139, 34, 0xffb860, 0.28, shine, 0.3); }
       pool(f, X + 178, 160, 20, 0xffa046, 0.5, shine, 0.6);
       pool(f, X + 180, 134, 13, 0xffb860, 0.35);
       for (let y = 200; y < H; y++) for (const c of [0, 65]) for (let q = 0; q < 6; q++) { const x = Math.round(X + 7 + c + q * 9 + 1.6 * wave(p, 12, y / 7)); const i = at(x, y); if (i >= 0 && S.river[i] && (y + q) % 3) { f[i] = mix(f[i], 0xffb454, 0.6); if (at(x + 1, y) >= 0 && S.river[i + 1]) f[i + 1] = mix(f[i + 1], 0xffb454, 0.4); } }
-      pool(f, X + 259, 134, 13, 0xffe2a0, 0.7, screen, 1, 4);
+      pool(f, headlamp, 134, 13, 0xffe2a0, 0.7, screen, 1, 4);
       pool(f, X + 1, 143, 7, 0xff4a3c, 0.6, screen, 1, 3);
     }
     // Headlamp: a soft wedge that lifts snow and track out of the dark. The next train's beam reaches
     // into the frame before its engine does.
-    for (const lx of [X + 259, X - 413]) for (let y = 96; y < 176; y++) for (let x = Math.max(0, Math.ceil(lx)); x < Math.min(W, lx + 150); x++) {
+    for (const lx of [headlamp, headlamp - PASS]) for (let y = 96; y < 176; y++) for (let x = Math.max(0, Math.ceil(lx)); x < Math.min(W, lx + 150); x++) {
       const d = x - lx;
       const off = Math.abs(y - 134 - d * 0.08) / (2 + d * 0.17);
       if (off >= 1) continue;

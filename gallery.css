@@ -465,18 +465,15 @@ dialog .primary {
   }
   .player:not(.large, .simulation) {
     min-width: 0;
-    aspect-ratio: 16/9;
-    width: 100%;
-    align-self: stretch;
-  }
-  .player:not(.large, .simulation) .screen {
-    position: absolute;
-    inset: 0;
-    height: 100%;
-    aspect-ratio: auto;
   }
   #grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 1180px) {
+  .player:not(.large) .tools {
+    position: static;
+    padding: 8px 10px;
   }
 }
 @media (max-width: 900px) {
@@ -556,9 +553,6 @@ dialog .primary {
     margin-top: 9px;
   }
   .tools {
-    bottom: 9px;
-    left: 9px;
-    right: 9px;
     gap: 6px;
   }
   .details {
@@ -647,34 +641,6 @@ dialog .primary {
 .painting .story h1 {
   font-size: clamp(36px, 3vw, 47px);
 }
-.painting .screen img,
-.tile.painting img {
-  image-rendering: auto;
-}
-.tile.painting img {
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  object-position: center 38%;
-}
-.painting .player:not(.simulation) {
-  min-width: 0;
-  width: 100%;
-  aspect-ratio: auto;
-  justify-items: center;
-  background: #101117;
-}
-.painting .player:not(.simulation) .screen {
-  position: relative;
-  height: auto;
-  aspect-ratio: var(--painting-aspect, 1.26);
-  width: min(100%, 66dvh * var(--painting-aspect, 1.26));
-}
-.painting .player.large:not(.simulation) .screen {
-  width: min(100%, 100dvh * var(--painting-aspect, 1.26));
-}
-.painting .screen img {
-  object-fit: contain;
-}
 .painting .story p,
 .lighthouse .story p,
 .terminal .story p {
@@ -707,6 +673,7 @@ dialog .primary {
   border-color: currentColor;
   background: var(--sky);
 }
+#lite,
 #family {
   color: var(--ink);
   align-self: center;
@@ -716,6 +683,7 @@ dialog .primary {
 }
 @media (max-width: 900px) {
   #colors,
+  #lite,
   #family {
     grid-column: 1/-1;
   }

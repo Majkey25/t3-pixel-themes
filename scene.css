@@ -15,7 +15,7 @@ main[data-slot=sidebar-inset]>[data-workspace-area=conversation]{--lc-width:100c
   --scene:max(var(--view),__ASPECT__cqh);
   __OFFSET__
   content:"";position:absolute;inset:0 auto 0 0;width:var(--view);
-  z-index:-1;pointer-events:none;image-rendering:__RENDER__;
+  z-index:-1;pointer-events:none;image-rendering:pixelated;
   background:var(--lc-still) var(--offset) __FOCUS__% / var(--scene) auto no-repeat
 }
 __WIDE__

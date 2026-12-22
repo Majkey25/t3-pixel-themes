@@ -2,7 +2,7 @@
 //
 // enhance(slug, canvas, mode, t) repaints one 384x216 frame in place. Still art is painted once per
 // slug and mode, then reused. Everything that moves is a function of the loop phase t: whole-cycle
-// sines, conveyors that hand over to the next slot, or events that start and end invisible. The phase
+// sines, patterns that turn into their neighbour, or events that start and end invisible. The phase
 // is wrapped first, so t = 1 equals t = 0.
 import { canvas, mix, phase, sine } from "./pixel.mjs";
 
@@ -21,7 +21,15 @@ const smooth = (a, b, v) => {
 // Rises over [a, b], holds, falls over [c, d].
 const gate = (v, a, b, c, d) => smooth(a, b, v) * (1 - smooth(c, d, v));
 
-// Holds a phase for a few frames. Used only where one step moves about a pixel or a shade.
+// Covers 0 to 1 at an even pace, with a soft start and stop that each take the share e.
+const cruise = (v, e = 0.15) => {
+  const k = clamp(v);
+  if (k > 0.5) return 1 - cruise(1 - k, e);
+  return (k < e ? (k * k) / (2 * e) : k - e / 2) / (1 - e);
+};
+
+// Holds a phase for a few frames, to save bytes where one step moves less than a pixel or a shade.
+// steps must divide the 1080 frames of the loop, or the motion judders.
 const hold = (t, steps) => Math.floor(t * steps + 1e-6) / steps;
 
 function hash(x, y, s) {
@@ -165,28 +173,27 @@ function brushSky(L, ramp, bottom, seed, streak = 0.12) {
   }
 }
 
-// Clouds on a conveyor: during one loop each cloud moves one gap and morphs into its neighbour.
-function cloudBank(seed, { gap, y, w, h, n = 34, dir = 1 }) {
+// Clouds keep their place. Each puff grows, drifts downwind and dissolves on its own clock, so the
+// bank billows and its texture travels, but no whole cloud has to cross the sky.
+function cloudBank(seed, { gap, y, w, h, n = 34, dir = 1, reach = 36 }) {
   const slot = (i) => {
-    const big = 0.55 + 0.75 * hash(i, 0, seed);
+    const big = 0.7 + 0.3 * hash(i, 0, seed);
     return Array.from({ length: n }, (_, j) => {
       const small = j / n > 0.45;
       const u = hash(j, i * 31 + 1, seed) * 2 - 1;
       const env = Math.pow(1 - u * u, 0.6) * (0.5 + 0.5 * noise(u * 2.2 + 9, i, seed + 1)) * big;
       const r = h * (small ? 0.1 + 0.09 * hash(j, i, seed + 2) : 0.2 + 0.15 * hash(j, i, seed + 2)) * (0.6 + env * 0.5) + 1.3;
-      const lift = small ? 0.55 + 0.45 * hash(j, i, seed + 3) : hash(j, i, seed + 3) * 0.85;
+      const lift = small ? 0.45 + 0.3 * hash(j, i, seed + 3) : hash(j, i, seed + 3) * 0.85;
       return [u * w * 0.5 * (0.7 + big * 0.35), -lift * Math.max(0, h * env - r * (small ? 0.3 : 1)), r, small ? h * 0.25 : (1 - lift) * h * 0.4];
     });
   };
   const last = Math.ceil((W + w) / gap) + 2;
-  const slots = Array.from({ length: last + 3 }, (_, i) => slot(i));
+  const slots = Array.from({ length: last + 1 }, (_, i) => slot(i));
   const z = new Float32Array(W * H);
   const s = new Float32Array(W * H);
   return (c, ramp, t, lx, alpha = 1) => {
     for (let k = 0; k <= last; k++) {
-      const cx = Math.round((k - 1 + (dir > 0 ? t : 1 - t)) * gap);
-      const from = slots[dir > 0 ? k : k + 1];
-      const to = slots[dir > 0 ? k + 1 : k];
+      const cx = (k - 1) * gap;
       const x0 = clamp(cx - w, 0, W);
       const x1 = clamp(cx + w, 0, W);
       const y0 = clamp(Math.floor(y - h * 1.8), 0, H);
@@ -194,7 +201,15 @@ function cloudBank(seed, { gap, y, w, h, n = 34, dir = 1 }) {
       for (let j = y0; j <= y1; j++) z.fill(-1, j * W + x0, j * W + x1);
       const side = clamp((lx - cx) / 110, -0.8, 0.8);
       for (let q = 0; q < n; q++) {
-        const [px, py, pr, pz] = from[q].map((v, i) => lerp(v, to[q][i], t));
+        const [home, top, full, pz] = slots[k][q];
+        const age = phase(t, 1, hash(q, k, seed + 4));
+        const go = dir * reach * (age - 0.5);
+        const px = home + go;
+        // Rising as it grows keeps a young puff attached to the bank.
+        const grown = gate(age, 0, 0.3, 0.7, 1);
+        const pr = full * grown;
+        const py = top * (0.5 + 0.5 * grown);
+        if (pr < 0.5) continue;
         for (let j = Math.max(y0, Math.floor(y + py - pr)); j <= Math.min(y1, y + py + pr); j++) {
           for (let x = Math.max(x0, Math.floor(cx + px - pr)); x < Math.min(x1, cx + px + pr); x++) {
             const nx = (x + 0.5 - cx - px) / pr;
@@ -203,7 +218,7 @@ function cloudBank(seed, { gap, y, w, h, n = 34, dir = 1 }) {
             const i = j * W + x;
             if (d <= 0 || pz + Math.sqrt(d) * pr <= z[i]) continue;
             z[i] = pz + Math.sqrt(d) * pr;
-            const lit = nx * side - ny * 0.75 + (noise((x - cx + 400) / 5, j / 3.2, 62) - 0.5) * 0.5;
+            const lit = nx * side - ny * 0.75 + (noise((x - cx - go + 400) / 5, j / 3.2, 62) - 0.5) * 0.5;
             s[i] = 0.22 + 0.42 * clamp((y - j) / h) + 0.36 * smooth(0.25, 0.8, lit) - 0.14 * smooth(0.25, 0.9, -lit);
           }
         }
@@ -302,6 +317,8 @@ const WALK = [
   [" hh ", " hf ", " cc ", "acc ", " cc ", " ll ", " ll ", "l  l"],
   [" hh ", " hf ", " cc ", " ca ", " cc ", " ll ", " l  ", " l  "],
 ];
+// One cycle is two steps of three pixels. Driven by distance, the feet hold their ground.
+const stride = (d) => WALK[Math.floor(phase(d / 6) * 4)];
 const STAND = [" hh ", " hf ", " cc ", " ccc", " cc ", " ll ", " ll ", " ll "];
 
 // ---------------------------------------------------------------- signal city
@@ -869,11 +886,11 @@ function cityBuild(mode) {
   }
   tufts.sort((a, b) => a.y - b.y);
   const stars = Array.from({ length: 120 }, (_, i) => ({ x: hash(i, 1, 95) * W, y: hash(i, 2, 95) ** 1.4 * 120, m: hash(i, 3, 95), ph: hash(i, 4, 95) }));
-  return { P, dark, sky: bake(sky), far: bake(far), town: bake(town), line: bake(line), kerb: bake(kerb), near: bake(near), live, tufts, stars };
+  return { P, dark, sky: bake(sky), far: bake(far), town: bake(town), line: bake(line), kerb: bake(kerb), near: bake(near), ferry: ferryBuild(P, dark), live, tufts, stars };
 }
 const SCREENS = [[48, 90, 17, 14], [303, 56, 25, 18], [348, 124, 14, 9]];
-const cityClouds = cloudBank(120, { gap: 96, y: 133, w: 132, h: 62, n: 44 });
-const cityFar = cloudBank(140, { gap: 64, y: 84, w: 74, h: 11, n: 14 });
+const cityClouds = cloudBank(120, { gap: 96, y: 133, w: 132, h: 76, n: 76 });
+const cityFar = cloudBank(140, { gap: 64, y: 84, w: 74, h: 11, n: 20, reach: 24 });
 // Invented 3 x 5 marks, one row per octal digit. They are not letters.
 const GLYPH = ["70207", "25052", "57075", "27072", "50705", "02720", "25752", "72527", "52025", "05250"].map((g) => [...g].map(Number));
 
@@ -928,7 +945,7 @@ function drawScreens(c, S, t) {
   c.rect(x, y, w, h, r[0]);
   for (let i = 0; i < w; i += 4) c.rect(x + i, y, 1, h, r[1]);
   for (let i = 0; i < w; i++) {
-    const a = Math.sin(TAU * (i / w - 12 * t)) * 3 * Math.sin((Math.PI * i) / w) + Math.sin(TAU * ((2 * i) / w + 9 * t)) * 1.6;
+    const a = Math.sin(TAU * (i / w - 8 * t)) * 3 * Math.sin((Math.PI * i) / w) + Math.sin(TAU * ((2 * i) / w + 6 * t)) * 1.6;
     c.set(x + i, y + h / 2 + a, r[4]);
     c.set(x + i, y + h / 2 + a + 1, r[3], 0.7);
   }
@@ -936,7 +953,7 @@ function drawScreens(c, S, t) {
   [x, y, w, h] = SCREENS[1];
   c.rect(x, y, w, h, r[0]);
   for (let i = 0; i < w - 2; i += 3) {
-    const v = 0.5 + 0.24 * sine(t, 7, i / 17) + 0.2 * sine(t, 13, i / 7);
+    const v = 0.5 + 0.24 * sine(t, 5, i / 17) + 0.2 * sine(t, 9, i / 7);
     const top = Math.round(clamp(v) * (h - 4)) + 1;
     for (let j = 0; j < top; j++) c.rect(x + 1 + i, y + h - 2 - j, 2, 1, pick(r, 0.3 + (j / h) * 0.75));
     c.rect(x + 1 + i, y + h - 4 - top + Math.round(sine(t, 4, i / 9)), 2, 1, r[4]);
@@ -951,15 +968,16 @@ function drawScreens(c, S, t) {
     const dy = y + j - cy;
     const d = Math.hypot(dx, dy);
     if (d > 4.6) continue;
-    const sweep = phase(Math.atan2(dy, dx) / TAU - 8 * t);
+    const sweep = phase(Math.atan2(dy, dx) / TAU - 6 * t);
     c.set(x + i, y + j, pick(r, d > 3.8 ? 0.45 : 0.2 + 0.7 * smooth(0.5, 1, sweep)));
   }
   if (S.dark) for (const [a, b, m, n] of SCREENS) glow(c, a + m / 2, b + n / 2, m * 1.15, r[3], 0.22);
 }
 
+// Slides out from behind the left tower and in behind the glass one, both wide enough to hide it.
 function drawAirship(c, S, t) {
   const { P, dark } = S;
-  const x = Math.round(-50 + phase(t, 1, 0.34) * (W + 100));
+  const x = Math.round(lerp(80, 326, phase(t, 1, 0.141)));
   const y = Math.round(84 + 2.5 * sine(t, 2));
   for (let j = -8; j <= 8; j++) for (let i = -27; i <= 27; i++) {
     const d = (i / 27) ** 2 + (j / 8) ** 2;
@@ -976,7 +994,7 @@ function drawAirship(c, S, t) {
   c.rect(x - 7, y + 9, 13, 1, dark ? GLASS_LIT[2] : P.glass[5]);
   // A band of light runs along the hull.
   for (let i = -16; i <= 16; i++) {
-    const k = phase(i / 33 - 6 * t);
+    const k = phase(i / 33 - 4 * t);
     c.rect(x + i, y - 1, 1, 3, pick(P.screen, 0.2 + 0.79 * smooth(0.55, 1, k)));
   }
   c.set(x - 10, y + 10, P.iron[3]);
@@ -984,15 +1002,19 @@ function drawAirship(c, S, t) {
   if (dark) glow(c, x, y + 10, 9, P.lamp, 0.3);
 }
 
-function drawFerry(c, S, t) {
-  const { P, dark } = S;
-  const x = Math.round(W + 40 - phase(t, 1, 0.52) * (W + 110));
-  const y = 193 + Math.round(0.6 * sine(t, 9));
-  // Wake trails to the right and widens.
-  for (let i = 0; i < 70; i++) {
-    const k = i / 70;
-    if (hash(i >> 1, 1, 15) < 0.75 - k * 0.4) for (const s of [0, 1]) c.set(x + 22 + i, y + 3 + s * Math.round(1 + k * 5) + Math.round(sine(t, 18, i / 13) * 0.6), P.water[7], 0.75 * (1 - k));
-  }
+// The ferry shuttles between the two landings, swings round on the spot and sails back.
+// way is -1 with the bow to the left, 1 with the bow to the right.
+const ferryAt = (t) => {
+  const q = phase(t, 1, 0.26);
+  const turn = smooth(0.415, 0.495, q) - smooth(0.915, 0.995, q);
+  return { x: 236 - 108 * (cruise(q / 0.41) - cruise((q - 0.5) / 0.41)), way: -Math.cos(Math.PI * turn) };
+};
+
+// Hull and cabins with the bow to the left, centred on 100, 100.
+function ferryBuild(P, dark) {
+  const c = layer();
+  const x = 100;
+  const y = 100;
   for (let j = 0; j < 6; j++) c.rect(x - 24 + j, y - 2 + j, 47 - j * 2, 1, j === 0 ? P.roll[2] : j < 3 ? P.signal : j === 3 ? mix(P.signal, 0, 0.35) : P.iron[0]);
   // Sheer: bow and stern lift clear of the deck line.
   c.rect(x - 26, y - 3, 6, 1, P.roll[2]);
@@ -1007,19 +1029,45 @@ function drawFerry(c, S, t) {
   c.rect(x + 6, y - 14, 5, 6, 0xc65a48);
   c.rect(x + 6, y - 14, 5, 2, P.iron[0]);
   c.line(x - 6, y - 20, x - 6, y - 14, P.iron[1]);
-  c.rect(x - 5, y - 20 + Math.round(sine(t, 30) * 0.4), 4, 2, P.blooms[1][1]);
   for (let i = 0; i < 5; i++) {
     c.set(x + 13 + i * 2, y - 9, P.iron[1]);
     c.set(x + 13 + i * 2, y - 10, P.iron[i % 2 ? 1 : 2]);
   }
-  for (let k = 0; k < 6; k++) {
-    const q = phase(t, 9, k / 6);
-    c.disk(x + 9 + q * 26, y - 16 - q * 9, 1 + q * 2.6, P.cloud[3], 0.5 * (1 - q));
+  return c;
+}
+
+function drawFerry(c, S, t) {
+  const { P, dark, ferry } = S;
+  const at = ferryAt(t);
+  const x = Math.round(at.x);
+  const y = 193 + Math.round(0.6 * sine(t, 6));
+  // Foam stays where the stern left it, spreads and fades within five seconds.
+  for (let i = 0; i < 240; i++) {
+    const age = phase(t - i / 240) * 7;
+    if (age >= 1) continue;
+    const was = ferryAt(i / 240);
+    const speed = Math.abs(ferryAt((i + 1) / 240).x - was.x);
+    for (const s of [0, 1]) if (hash(i, s, 15) < 0.8 - age * 0.4) c.rect(was.x - 22 * Math.sign(was.way), 196 + s * Math.round(1 + age * 5), 2, 1, P.water[7], 0.7 * (1 - age) * clamp(speed));
   }
-  for (let j = 0; j < 6; j++) c.rect(x - 22 + j * 2, y + 4 + j, 42 - j * 4, 1, P.water[j % 2 ? 1 : 0], 0.5);
+  // Seen from the bow the ferry is still as wide as its beam.
+  const wide = (at.way < 0 ? 1 : -1) * Math.max(0.3, Math.abs(at.way));
+  const reach = Math.abs(wide);
+  for (let i = -Math.ceil(27 * reach); i <= 27 * reach; i++) for (let j = -20; j <= 3; j++) {
+    const col = ferry.get(100 + i / wide, 100 + j);
+    if (col !== KEY) c.set(x + i, y + j, col);
+  }
+  for (let i = 0; i < 4; i++) c.rect(x + wide * (i - 5), y - 20 + Math.round((i / 4) * Math.sin(TAU * (i / 9 - 27 * t))), 1, 2, P.blooms[1][1]);
+  // Smoke leaves the funnel and then belongs to the wind.
+  for (let k = 0; k < 54; k++) {
+    const q = phase(t - k / 54) * 8;
+    if (q >= 1) continue;
+    const was = ferryAt(k / 54);
+    c.disk(was.x - 8 * was.way + q * 11, 177 - q * 10, 1 + q * 2.6, P.cloud[3], 0.5 * (1 - q));
+  }
+  for (let j = 0; j < 6; j++) c.rect(x - (22 - j * 2) * reach, y + 4 + j, (42 - j * 4) * reach, 1, P.water[j % 2 ? 1 : 0], 0.5);
   if (dark) {
     glow(c, x, y - 5, 26, P.lamp, 0.16, 0.6);
-    for (let j = 0; j < 9; j++) c.rect(x - 13 + Math.round(sine(t, 12, j / 5) * 1.4), y + 5 + j * 2, 27 - j * 2, 1, GLASS_LIT[1], 0.42 - j * 0.04);
+    for (let j = 0; j < 9; j++) c.rect(x - 13 * reach + Math.round(sine(t, 8, j / 5) * 1.4), y + 5 + j * 2, (27 - j * 2) * reach, 1, GLASS_LIT[1], 0.42 - j * 0.04);
   }
 }
 
@@ -1069,11 +1117,11 @@ function drawCity(c, S, t) {
   c.disk(178, 43, 1.5, 0xff6a5a);
   if (dark) glow(c, 178, 43, 9, 0xff6a5a, 0.24 + 0.2 * sine(t, 12));
   drawAirship(c, S, t);
-  // A small flock crosses high up.
+  // A small flock crosses high up, and glides between short bouts of flapping.
   for (let k = 0; k < 5; k++) {
     const x = phase(t, 1, 0.12) * (W + 60) - 30 - Math.abs(k - 2) * 7;
     const y = 22 + (k - 2) * 4 + 3 * sine(t, 2, k / 9);
-    const up = Math.round(sine(t, 60, k / 5));
+    const up = sine(t, 7, k / 11) > -0.3 ? Math.round(sine(t, 60, k / 5)) : 0;
     c.line(x - 3, y - up * 1.5, x, y, P.iron[dark ? 4 : 2]);
     c.line(x, y, x + 3, y - up * 1.5, P.iron[dark ? 4 : 2]);
   }
@@ -1088,7 +1136,7 @@ function drawCity(c, S, t) {
     let total = 0;
     for (let i = 1; i < path.length; i++) total += Math.abs(path[i][0] - path[i - 1][0]) + Math.abs(path[i][1] - path[i - 1][1]);
     for (let k = 0; k < 3; k++) for (let m = 0; m < 7; m++) {
-      let d = phase(t, 5, path[0][0] / 77 + k / 3) * (total + 7) - m;
+      let d = phase(t, 3, path[0][0] / 77 + k / 3) * (total + 7) - m;
       if (d < 0 || d > total) continue;
       for (let i = 1; i < path.length; i++) {
         const len = Math.abs(path[i][0] - path[i - 1][0]) + Math.abs(path[i][1] - path[i - 1][1]);
@@ -1101,8 +1149,8 @@ function drawCity(c, S, t) {
     }
   }
   drawScreens(c, S, t);
-  // Window cleaners on the glass tower.
-  const gy = Math.round(108 + 26 * sine(t, 1, 0.1));
+  // Window cleaners on the glass tower ride down, work, and ride back up.
+  const gy = Math.round(112 + 20 * gate(phase(t, 1, 0.2), 0.05, 0.33, 0.55, 0.83));
   c.line(311, 48, 311, gy - 6, P.iron[2]);
   c.line(327, 48, 327, gy - 6, P.iron[2]);
   c.rect(308, gy, 23, 3, P.blooms[1][1]);
@@ -1110,7 +1158,7 @@ function drawCity(c, S, t) {
   c.rect(308, gy - 5, 23, 1, P.iron[3]);
   for (const [x, col, ph] of [[312, 0xe07a4e, 0], [322, 0x4f9fc0, 0.4]]) {
     c.sprite(x, gy - 8, STAND, { h: 0xf0c050, f: 0xe0a884, c: col, l: P.iron[1] });
-    c.line(x + 3, gy - 5, x + 5, gy - 6 + Math.round(2 * sine(t, 24, ph)), P.roll[2]);
+    c.line(x + 3, gy - 5, x + 5, gy - 6 + Math.round(2 * sine(t, 18, ph)), P.roll[2]);
   }
   // Beacons, steam and a turning dish.
   for (const [x, y, ph] of [[69, 3, 0], [330, 8, 0.5]]) {
@@ -1118,7 +1166,7 @@ function drawCity(c, S, t) {
     c.rect(x, y - 1, 2, 2, mix(0x8a3440, 0xff7a62, a));
     glow(c, x, y, 7, 0xff7a62, 0.42 * a);
   }
-  for (const [x, y, n] of [[103, 80, 6], [28, 82, 9], [357, 111, 7]]) for (let k = 0; k < 7; k++) {
+  for (const [x, y, n] of [[103, 80, 5], [28, 82, 6], [357, 111, 5]]) for (let k = 0; k < 7; k++) {
     const q = phase(t, n, k / 7);
     c.disk(x + q * q * 13 + sine(t, 3, k / 7) * q, y - q * 19, 0.9 + q * 2.8, P.cloud[4], 0.62 * (1 - q) * smooth(0, 0.1, q));
   }
@@ -1130,7 +1178,7 @@ function drawCity(c, S, t) {
   for (const [x, w, col] of [[2, 3, 0xe07a5e], [7, 4, P.roll[2]], [13, 3, P.blooms[1][1]]]) for (let j = 0; j < 5; j++) c.rect(x + Math.round(sine(t, 8, x / 20 - j / 9) * j * 0.28), 53 + j, w, 1, j === 4 ? mix(col, 0, 0.18) : col, dark ? 0.6 : 1);
 
   stamp(c, S.line);
-  const nose = 135 + 1542 * t;
+  const nose = 135 + 1028 * t;
   for (let k = -3; k <= 1; k++) {
     const x = Math.round(nose + k * 514 - 119);
     if (x < W && x > -165) train(c, S, x, 137);
@@ -1154,11 +1202,11 @@ function drawCity(c, S, t) {
     const door = ([a, b]) => (a + b) / 2;
     const x = lerp(door(SPANS[from]), door(SPANS[from + dir * 3]), q);
     const a = gate(q, 0, 0.03, 0.97, 1);
-    c.sprite(Math.round(x) - 2, 170, WALK[Math.floor(phase(t, 36, i / 9) * 4)], { h: 0x3a2f38, f: 0xe0b08c, c: coats[i % 6], a: mix(coats[i % 6], 0, 0.3), l: 0x27343c }, dir < 0, a * (dark ? 0.85 : 1));
-    if (dir > 0 && i % 4 === 1) c.sprite(Math.round(x) + 5, 175, ["  n", "nnn", "n n"], { n: 0x6a4a3a }, false, a);
+    c.sprite(Math.round(x) - 2, 170, stride(x * dir), { h: 0x3a2f38, f: 0xe0b08c, c: coats[i % 6], a: mix(coats[i % 6], 0, 0.3), l: 0x27343c }, dir < 0, a * (dark ? 0.85 : 1));
+    if (dir > 0 && i % 4 === 1) c.sprite(Math.round(x) + 5, 175, ["  n", "nnn", phase(x / 4) < 0.5 ? "n n" : " n "], { n: 0x6a4a3a }, false, a);
   }
   const bx = Math.round(phase(t, 1, 0.7) * (W + 30) - 15);
-  for (const d of [-4, 4]) for (let a = 0; a < 8; a++) c.set(bx + d + 2.3 * Math.cos((a / 8 + t * 40) * TAU), 175.5 + 2.3 * Math.sin((a / 8 + t * 40) * TAU), P.iron[1]);
+  for (const d of [-4, 4]) for (let a = 0; a < 8; a++) c.set(bx + d + 2.3 * Math.cos((a / 8) * TAU + bx / 2.3), 175.5 + 2.3 * Math.sin((a / 8) * TAU + bx / 2.3), P.iron[1]);
   c.line(bx - 4, 175, bx + 1, 172, 0xd2574a);
   c.line(bx + 1, 172, bx + 4, 175, 0xd2574a);
   c.sprite(bx - 2, 165, [" hh ", " hf ", " cc ", " ccc", " cc ", " ll "], { h: 0xe9d9a0, f: 0xe0b08c, c: 0x3f8f86, l: 0x27343c });
@@ -1172,10 +1220,10 @@ function drawCity(c, S, t) {
   for (let y = 180; y < H; y++) {
     const d = Math.max(0, y - SHORE);
     const amp = 0.5 + d * 0.11;
-    const shift = Math.round(Math.sin(TAU * (y / 5.3 + 6 * t)) * amp + Math.sin(TAU * (y / 13 - 4 * t)) * amp);
+    const shift = Math.round(Math.sin(TAU * (y / 5.3 + 5 * t)) * amp + Math.sin(TAU * (y / 13 - 3 * t)) * amp);
     for (let x = 0; x < W; x++) {
       if (y < Math.round(quayAt(x))) continue;
-      const bend = Math.sin(TAU * (x / 71 + y / 9 - 4 * t));
+      const bend = Math.sin(TAU * (x / 71 + y / 9 - 2 * t));
       const sx = (((x + shift) >> 2) << 2) + 1;
       const sy = SHORE - 2 - d * 2.6 - bend * 1.5;
       const src = mix(c.get(clamp(sx, 0, W - 1), sy), c.get(clamp(sx + 2, 0, W - 1), sy - 1), 0.5);
@@ -1200,8 +1248,8 @@ function drawCity(c, S, t) {
   drawFerry(c, S, t);
   // Ducks paddle by the terrace.
   for (let k = 0; k < 4; k++) {
-    const x = 112 + 26 * sine(t, 1, -k * 0.05);
-    const flip = sine(t, 1, 0.25 - k * 0.05) < 0;
+    const x = 112 + 18 * sine(t, 1, -k * 0.07);
+    const flip = sine(t, 1, 0.25 - k * 0.07) < 0;
     c.sprite(x, 207 + (k % 2) + Math.round(0.5 * sine(t, 12, k / 4)), k ? ["  y", "yyb", " y "] : ["   gg", "w  go", "wwww ", " www "], { y: 0xe8c860, b: 0xc07a3a, g: 0x2f7a5a, o: 0xe8a040, w: P.roll[1] }, flip);
     c.rect(x - 2, 211 + (k % 2), 7, 1, w[5], 0.5);
   }
@@ -1577,30 +1625,17 @@ function dish(c, P, x, y, r, a, detail) {
   return [fx, fy];
 }
 
-// The relay keeps the original pass: left to right, a shallow arc over the moon.
-const satellite = (t) => {
-  const q = phase(t + 0.1);
-  const x = 66 + (q - 0.1) * 727;
-  return { x, y: 14 + ((x - 200) / 157) ** 2 * 20, on: q < 0.6 };
-};
+// The relay keeps station over the dish in a slow figure of eight, like a real one on a tilted orbit.
+const satellite = (t) => ({ x: 121 - 55 * sine(t, 1, 0.25), y: 28.6 - 5 * sine(t, 2) });
 const DISH = [61, 128];
-function dishAngle(t) {
-  const at = (v) => {
-    const s = satellite(v);
-    return clamp(Math.atan2(s.y - DISH[1], s.x - DISH[0]), -2.25, -0.5);
-  };
-  const q = phase(t + 0.1);
-  return q < 0.54 ? at(t) : lerp(at(0.44), at(0.9), smooth(0.56, 0.97, q));
-}
 
 function drawSatellite(c, S, t) {
   const { P, dark } = S;
-  const { x, y, on } = satellite(t);
-  if (!on || x < -50 || x > W + 50) return;
+  const { x, y } = satellite(t);
   const a = -0.27;
   const ux = Math.cos(a);
   const uy = Math.sin(a);
-  const turn = 2.5 + 2.4 * Math.abs(sine(t, 3, 0.1));
+  const turn = 3.7 + 1.2 * sine(t, 2, 0.03);
   for (const s of [-1, 1]) {
     c.line(x, y, x + ux * 13 * s, y + uy * 13 * s, P.metal[4]);
     for (let i = 12; i < 35; i++) for (let j = -turn; j <= turn; j += 0.5) {
@@ -1626,6 +1661,13 @@ function drawSatellite(c, S, t) {
 }
 
 const PAD = 226;
+// Behind this spot the base hides the crawler, so it can take the next rocket on board.
+const HANGAR = 297;
+// Ready on the pad, ignition, liftoff, ten seconds of climb. The crawler goes home at walking pace
+// and brings the next rocket out before the loop ends.
+const IGNITE = 0.14;
+const LIFTOFF = 0.17;
+const CLIMB = 0.28;
 function drawRocket(c, S, x, y, burn, t) {
   const { P } = S;
   // Flame first, then the hull.
@@ -1659,9 +1701,8 @@ function drawRocket(c, S, x, y, burn, t) {
 
 function drawLaunch(c, S, t) {
   const { P, dark } = S;
-  // Ready on the pad, ignition at .50, liftoff at .53, crawler home, next rocket out by .95.
-  const crawler = t < 0.64 ? PAD : t < 0.8 ? lerp(PAD, 300, smooth(0.64, 0.76, t)) : lerp(300, PAD, smooth(0.8, 0.95, t));
-  const k = clamp((t - 0.53) / 0.17);
+  const crawler = PAD + (HANGAR - PAD) * (cruise((t - 0.25) / 0.32) - cruise((t - 0.6) / 0.33));
+  const k = clamp((t - LIFTOFF) / CLIMB);
   const ry = 176 - 230 * k ** 2.1;
   const smoke = (q, x, y, r, a) => {
     if (q <= 0 || q >= 1) return;
@@ -1674,14 +1715,14 @@ function drawLaunch(c, S, t) {
   };
   for (let i = 0; i < 46; i++) {
     const s = i % 2 ? 1 : -1;
-    const q = (t - 0.5 - (i / 46) * 0.09) / 0.15;
+    const q = (t - IGNITE - (i / 46) * 0.12) / 0.2;
     const e = 1 - (1 - clamp(q)) ** 2;
     smoke(q, PAD + s * (4 + e * (18 + 40 * hash(i, 1, 270))), 181 - e * 14 * hash(i, 2, 270), 2 + e * (4 + 5 * hash(i, 3, 270)), 0.85);
   }
   for (let i = 0; i < 40; i++) {
     const at = i / 40;
-    const born = 0.53 + 0.17 * (at * 0.95) ** (1 / 2.1);
-    const q = (t - born) / 0.16;
+    const born = LIFTOFF + CLIMB * (at * 0.95) ** (1 / 2.1);
+    const q = (t - born) / 0.2;
     smoke(q, PAD + (hash(i, 4, 270) - 0.5) * 6 + q * 7 * (hash(i, 5, 270) - 0.3), 182 - 218 * at, 2 + q * 5, 0.62);
   }
   // Crawler: tracks, deck, warning lamps.
@@ -1692,20 +1733,21 @@ function drawLaunch(c, S, t) {
     c.rect(x + d, 181, 9, 4, P.iron[0]);
     for (let i = 0; i < 9; i++) if (phase((i - x) / 3) < 0.4) c.set(x + d + i, 184, P.iron[3]);
   }
-  if (t < 0.53 || t > 0.8) drawRocket(c, S, x, 177, 0.55 * smooth(0.5, 0.53, t) * (t < 0.54 ? 1 : 0), t);
+  if (t < LIFTOFF || t > 0.58) drawRocket(c, S, x, 177, t < LIFTOFF ? 0.55 * smooth(IGNITE, LIFTOFF, t) : 0, t);
   else if (k < 1) drawRocket(c, S, PAD + sine(t, 70) * 0.3, ry, 0.55 + 0.45 * smooth(0, 0.2, k), t);
   // Gantry arm swings clear before ignition.
-  const arm = t < 0.5 ? 1 - smooth(0.46, 0.5, t) : smooth(0.95, 0.99, t);
+  const arm = 1 - smooth(IGNITE - 0.07, IGNITE, t) + smooth(0.93, 1, t);
   for (const y of [150, 162]) c.rect(245 - Math.round(14 * arm), y, Math.round(14 * arm), 2, P.metal[2]);
-  if (t < 0.5) for (let i = 0; i < 6; i++) {
-    const q = phase(t, 10, i / 6);
-    c.disk(PAD + 5 + q * 11, 170 + q * 6, 1 + q * 2.4, P.metal[5], 0.5 * (1 - q) * smooth(0, 0.06, t));
+  const vent = gate(phase(t, 1, 0.07), 0, 0.03, IGNITE + 0.04, IGNITE + 0.07);
+  if (vent > 0) for (let i = 0; i < 6; i++) {
+    const q = phase(t, 8, i / 6);
+    c.disk(PAD + 5 + q * 11, 170 + q * 6, 1 + q * 2.4, P.metal[5], 0.5 * (1 - q) * vent);
   }
 }
 
 function drawObservatory(c, S, t) {
   const { P, dark } = S;
-  const turn = 0.62 * sine(t, 1, 0.15) - 0.2;
+  const turn = 0.42 * sine(t, 1, 0.15) - 0.04;
   const x0 = 332;
   const y0 = 158;
   for (let j = 0; j <= 21; j++) for (let i = -20; i <= 20; i++) {
@@ -1731,7 +1773,7 @@ function drawObservatory(c, S, t) {
   c.line(bx + 2, y0 - 8, bx + 2 + dx * 16, y0 - 24, P.metal[5]);
   // Guide laser: dashes climb the beam.
   for (let i = 0; i < 140; i++) {
-    const a = (dark ? 0.62 : 0.4) * (1 - i / 140) * (phase(i / 13 - 24 * t) < 0.55 ? 1 : 0.45);
+    const a = (dark ? 0.62 : 0.4) * (1 - i / 140) * (phase(i / 13 - 16 * t) < 0.55 ? 1 : 0.45);
     c.set(bx + 1 + dx * (16 + i), y0 - 25 - i, P.ice, a);
   }
 }
@@ -1752,7 +1794,7 @@ function drawLunar(c, S, t) {
   // Solar wind folds over the horizon as an aurora.
   for (let x = 0; x < W; x++) for (const [k, col, y0, amp] of [[0, P.ember, 158, 34], [1, P.ice, 156, 42]]) {
     const here = k ? smooth(150, 260, x) : 1 - smooth(130, 230, x);
-    const fold = 0.5 + 0.5 * Math.sin(TAU * (x / 87 + k * 0.3 + 2 * t)) * Math.sin(TAU * (x / 37 - 3 * t));
+    const fold = 0.5 + 0.5 * Math.sin(TAU * (x / 87 + k * 0.3 + t)) * Math.sin(TAU * (x / 37 - 2 * t));
     const h = amp * (0.75 + 0.25 * fold);
     for (let j = 0; j < h; j++) c.set(x, y0 - j + 5 * Math.sin(TAU * (x / 120 + t)), col, (dark ? 0.34 : 0.2) * here * (1 - j / h) * (0.25 + 0.75 * fold * fold));
   }
@@ -1760,7 +1802,7 @@ function drawLunar(c, S, t) {
   // A shuttle circles the moon, passing behind it for half of each orbit.
   const orbit = (behind) => {
     for (let k = 0; k < 16; k++) {
-      const th = TAU * (2 * t - k * 0.006);
+      const th = TAU * (t - k * 0.006);
       const z = Math.sin(th);
       if (z < 0 !== behind) continue;
       const x = MX + 72 * Math.cos(th);
@@ -1811,7 +1853,8 @@ function drawLunar(c, S, t) {
     }
   });
   // The array on the ridge turns with the main dish.
-  const aim = dishAngle(t);
+  const sat = satellite(t);
+  const aim = Math.atan2(sat.y - DISH[1], sat.x - DISH[0]);
   for (const x of [112, 131, 149, 166]) {
     const y = Math.round(HORIZON(x));
     c.rect(x, y - 7, 1, 9, P.metal[2]);
@@ -1835,17 +1878,18 @@ function drawLunar(c, S, t) {
   const at = sine(t, 1, 0.62);
   const left = sine(t, 1, 0.87) < 0;
   const s = left ? -1 : 1;
-  const rx = Math.round(206 + 74 * at);
+  const roll = 176 + 30 * at;
+  const rx = Math.round(roll);
   const ry = 199 + Math.round(1.2 * Math.sin(rx / 5));
   const speed = Math.abs(sine(t, 1, 0.87));
   for (let i = 0; i < 10; i++) {
-    const q = phase(t, 14, i / 10);
+    const q = phase(t, 8, i / 10);
     c.disk(rx - s * (12 + q * 17), ry + 5 - q * 5, 1 + q * 2.2, pick(rx < 192 ? P.warm : P.cool, 0.8), 0.5 * (1 - q) * speed);
   }
   const col = (i, j, w, h, v) => c.rect(s > 0 ? rx + i : rx - i - w + 1, ry + j, w, h, v);
   for (const i of [-10, -3, 5]) {
     c.disk(rx + s * (i + 2), ry + 4, 2.4, P.iron[0]);
-    c.set(rx + s * (i + 2) + Math.cos(TAU * 30 * t * s) * 1.4, ry + 4 + Math.sin(TAU * 30 * t * s) * 1.4, P.metal[4]);
+    c.set(rx + s * (i + 2) + Math.cos(roll / 2.4) * 1.4, ry + 4 + Math.sin(roll / 2.4) * 1.4, P.metal[4]);
   }
   col(-11, -1, 22, 3, P.metal[3]);
   col(-11, -1, 22, 1, P.metal[5]);
@@ -1879,17 +1923,16 @@ function drawLunar(c, S, t) {
   if (dark) glow(c, 366, 190, 20, P.leaf[3], 0.22);
 
   // Main dish and its link to the satellite.
-  const sat = satellite(t);
   c.disk(DISH[0], DISH[1] + 13, 5, P.metal[2]);
   c.rect(DISH[0] - 6, DISH[1] + 12, 13, 6, P.metal[1]);
   c.rect(DISH[0] - 6, DISH[1] + 12, 13, 1, P.metal[4]);
   const [fx, fy] = dish(c, P, DISH[0], DISH[1], 33, aim, true);
-  const link = gate(phase(t + 0.1), 0.08, 0.12, 0.46, 0.52);
+  const link = gate(phase(t + 0.1), 0.04, 0.1, 0.72, 0.8);
   if (link > 0) {
     const L = Math.hypot(sat.x - fx, sat.y - fy);
     // Teal calls go up. Warm replies come down between them.
     for (let k = 0; k < 6; k++) for (const back of [0, 1]) {
-      const q = back ? 1 - phase(t, 4, k / 6) : phase(t, 6, k / 6);
+      const q = back ? 1 - phase(t, 3, k / 6) : phase(t, 4, k / 6);
       const px = lerp(fx, sat.x, q);
       const py = lerp(fy, sat.y, q);
       const nx = (sat.x - fx) / L;
@@ -2178,13 +2221,12 @@ const WHALE = [
 
 function drawPortal(c, S, t) {
   const { P, dark } = S;
-  const rot = 2 * t;
+  const rot = t / 2;
   const arms = [P.blue, P.violet, P.pink];
-  const calm = hold(t, 288);
-  const spin = 2 * calm;
+  const spin = t;
   for (const [x, y, r, a] of S.disc) {
     if (r > 0.735) {
-      // Twelve crystal plates turn twice per loop, as before.
+      // Twelve crystal plates in two sets of six colors, so half a turn closes the loop.
       const q = phase(a / TAU - rot) * 12;
       const f = phase(q);
       const k = (r - 0.735) / 0.15;
@@ -2210,22 +2252,22 @@ function drawPortal(c, S, t) {
     let col = pick(P.deep, clamp(0.12 + fall * 0.5 + arm * 0.4, 0, 0.99));
     const lv = v + dither(x, y) * 0.12;
     if (lv > 0.3) col = mix(col, pick(ramp, clamp(lv * 0.95 - 0.1, 0, 0.99)), 0.86);
-    if (r < 0.075 + 0.008 * sine(calm, 12)) col = 0xffffff;
+    if (r < 0.075 + 0.008 * sine(spin, 9)) col = 0xffffff;
     else if (r < 0.12) col = P.pink[5];
     // Stars: polar cells sliding toward the middle.
-    const ring = lr * 7 + 60 + 18 * calm;
+    const ring = lr * 7 + 60 + 18 * spin;
     const cell = Math.floor((a / TAU + 1) * 40);
     const star = hash(cell, ((Math.floor(ring) % 18) + 18) % 18, 411);
     if (star < 0.07 && phase(ring) < 0.26 && phase((a / TAU + 1) * 40) < 0.4) col = mix(col, P.spark, 0.9);
     c.set(x, y, col);
   }
   // Something vast swims past on the far side.
-  const q = phase(t, 1, 0.5);
-  if (q < 0.5) {
-    const wx = 170 + q * 330;
-    const wy = 127 - q * 24 + 2 * sine(t, 4);
-    const a = 0.92 * gate(q, 0.02, 0.1, 0.4, 0.48);
-    const wag = (i) => Math.sin(i / 13 - t * TAU * 6) * 3 * clamp((14 - i) / 44);
+  const q = phase(t, 1, 0.87);
+  if (q < 0.75) {
+    const wx = 170 + q * 220;
+    const wy = 127 - q * 16 + 2 * sine(t, 3);
+    const a = 0.92 * gate(q, 0.03, 0.15, 0.6, 0.72);
+    const wag = (i) => Math.sin(i / 13 - t * TAU * 5) * 3 * clamp((14 - i) / 44);
     const put = (x, y, col) => portal(x, y)[0] < 0.72 && c.set(x, y, col, a);
     for (let i = -30; i <= 30; i++) {
       const up = Math.round(WHALE[0](i) + wag(i));
@@ -2238,23 +2280,23 @@ function drawPortal(c, S, t) {
       }
     }
     const tail = wag(-30);
-    const flap = 2 * Math.sin(-34 / 13 - t * TAU * 6);
+    const flap = 2 * Math.sin(-34 / 13 - t * TAU * 5);
     poly({ set: put }, [[wx - 29, wy + tail - 1], [wx - 36, wy + tail - 5 - flap], [wx - 43, wy + tail - 7 - flap], [wx - 38, wy + tail], [wx - 41, wy + tail + 6 + flap], [wx - 34, wy + tail + 3], [wx - 29, wy + tail + 2]], P.violet[1]);
-    const row = 3 * sine(t, 5);
+    const row = 3 * sine(t, 4);
     poly({ set: put }, [[wx + 11, wy + 6], [wx + 5, wy + 8], [wx - 4, wy + 14 + row], [wx - 7, wy + 17 + row], [wx + 1, wy + 15 + row], [wx + 9, wy + 10]], P.violet[2]);
     put(wx + 22, wy + 1, P.gold[2]);
     put(wx + 23, wy + 1, P.gold[3]);
   }
 }
 
-// The two rift comets keep their paths and timing. Up close they are ribbon eels made of light.
+// The two rift comets keep their paths. Up close they are ribbon eels made of light.
 function eel(c, ramp, q, pass, path, t) {
   const n = 92;
   const show = 1 - smooth(0.84, 1, q);
   const at = (k) => {
     const s = q - k * 0.0036;
     const [x, y] = path(Math.max(0, s));
-    return [x, y + (hash(pass, 1, 420) - 0.5) * 14 * clamp(s * 2) + Math.sin(k * 0.17 - t * TAU * 40) * (0.4 + k * 0.038), s];
+    return [x, y + (hash(pass, 1, 420) - 0.5) * 14 * clamp(s * 2) + Math.sin(k * 0.17 - t * TAU * 26) * (0.4 + k * 0.038), s];
   };
   for (let k = n; k >= 0; k--) {
     const [x, y, s] = at(k);
@@ -2263,7 +2305,7 @@ function eel(c, ramp, q, pass, path, t) {
     const half = k < 8 ? 1.6 + k * 0.25 : 3.5 * Math.pow(1 - u, 0.75);
     const a = show * (1 - u * 0.75) * smooth(0, 0.05, s);
     // Dorsal and ventral fins ripple along the body.
-    const fin = half + 3.4 * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.62 + 0.38 * Math.sin(k * 0.42 - t * TAU * 48));
+    const fin = half + 3.4 * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (0.62 + 0.38 * Math.sin(k * 0.42 - t * TAU * 32));
     if (k > 9) for (const s2 of [-1, 1]) for (let j = half; j <= fin; j++) c.set(x, y + s2 * j, ramp[j > fin - 1 ? 4 : 2], a * 0.42);
     for (let j = -half; j <= half; j++) {
       const e = j / (half + 0.3);
@@ -2275,8 +2317,8 @@ function eel(c, ramp, q, pass, path, t) {
     c.disk(x + 1, y, 2.4, ramp[4], show);
     c.rect(x - 2, y, 2, 1, ramp[5], show);
     c.set(x, y - 1, 0x160c30, show);
-    c.line(x - 1, y + 1, x - 6, y + 4 + Math.sin(t * TAU * 24), ramp[4], show * 0.7);
-    c.line(x - 1, y - 1, x - 6, y - 4 - Math.sin(t * TAU * 24), ramp[4], show * 0.7);
+    c.line(x - 1, y + 1, x - 6, y + 4 + Math.sin(t * TAU * 14), ramp[4], show * 0.7);
+    c.line(x - 1, y - 1, x - 6, y - 4 - Math.sin(t * TAU * 14), ramp[4], show * 0.7);
   }
 }
 
@@ -2316,11 +2358,11 @@ function drawRift(c, S, t) {
   const { P, dark } = S;
   stamp(c, S.back);
   // Slow rays open from the rift.
-  const slow = hold(t, 96);
+  const slow = hold(t, 180);
   for (let k = 0; k < 9; k++) {
-    const a = TAU * (k / 9) + 0.35 * sine(slow, 1, k / 5);
+    const a = TAU * (k / 9) + 0.14 * sine(slow, 1, k / 5);
     const wide = 0.05 + 0.03 * hash(k, 1, 430);
-    const pow = (dark ? 0.12 : 0.2) * (0.55 + 0.45 * sine(slow, 2, k / 9));
+    const pow = (dark ? 0.12 : 0.2) * (0.55 + 0.45 * sine(hold(t, 72), 2, k / 9));
     const [ax, ay] = onRing(1, a - wide);
     const [bx, by] = onRing(1, a + wide);
     const far = 2.7;
@@ -2328,7 +2370,7 @@ function drawRift(c, S, t) {
   }
   stamp(c, S.roof);
   stamp(c, S.shore);
-  const beat = Math.round((0.5 + 0.5 * sine(t, 8)) * 4) / 4;
+  const beat = Math.round((0.5 + 0.5 * sine(t, 6)) * 4) / 4;
   for (const [x, y, a] of S.halo) c.set(x, y, dark ? P.violet[3] : 0xfff4ff, a * (0.75 + 0.35 * beat));
   stamp(c, S.face);
   drawPortal(c, S, t);
@@ -2336,15 +2378,16 @@ function drawRift(c, S, t) {
   for (let i = 0; i < 28; i++) {
     const a = ((i + 0.5) / 28) * TAU;
     const [x, y] = onRing(0.985, a);
-    const v = smooth(0.1, 1, Math.cos(TAU * (i / 14 - 4 * t)));
+    const v = smooth(0.1, 1, Math.cos(TAU * (i / 14 - 2 * t)));
     const ramp = P[FAMILY[i % 6]];
     c.rect(x - 1, y - 1, 2, 3, mix(P.stone[1], ramp[4], 0.25 + 0.75 * v));
     c.set(x + 1, y, mix(P.stone[1], ramp[5], v));
     if (v > 0.5) glow(c, x, y, 5, ramp[3], 0.3 * v);
   }
-  // Shards orbit the ring and tumble.
-  for (let i = 0; i < 18; i++) {
-    const a = TAU * (t + i / 18) + hash(i, 1, 432) * 0.2;
+  // Shards orbit the ring and tumble. Three equal sets of six let a third of an orbit close the loop.
+  for (let n = 0; n < 18; n++) {
+    const i = n % 6;
+    const a = TAU * (t / 3 + n / 18) + hash(i, 1, 432) * 0.2;
     const [x, y] = onRing(1.2 + 0.12 * hash(i, 2, 432) + 0.02 * sine(t, 3, i / 7), a);
     const r = 1.6 + hash(i, 3, 432) * 3;
     const spin = TAU * (t * (2 + (i % 3)) + i / 5);
@@ -2359,7 +2402,7 @@ function drawRift(c, S, t) {
     const wx = ix - Math.round(r * 0.55);
     for (let j = 0; j < r * 1.9; j++) {
       const a = 1 - j / (r * 1.9);
-      const v = noise(2, ((j / 3.4 - 90 * t) % 30 + 30) % 30, 440);
+      const v = noiseY(2, j / 3.4 - 420 * t, 440, 30);
       c.rect(wx - (j > r ? 1 : 0) + (j > r * 0.5 ? 1 : 0), y + 2 + j, j > r ? 4 : 2, 1, v > 0.5 ? P.teal[5] : P.blue[4], a * 0.85);
     }
     if (tree) {
@@ -2380,7 +2423,7 @@ function drawRift(c, S, t) {
   const px = 164;
   const py = 134 + 2 * sine(t, 2, 0.2);
   const [ex, ey] = onRing(0.9, 2.2);
-  for (let i = 0; i <= 60; i++) for (let j = -1; j <= 1; j++) c.set(lerp(ex, px, i / 60), lerp(ey, py, i / 60) + j, 0xffffff, (j ? 0.24 : 0.6) * (0.8 + 0.2 * Math.sin(i / 3 - TAU * 20 * t)));
+  for (let i = 0; i <= 60; i++) for (let j = -1; j <= 1; j++) c.set(lerp(ex, px, i / 60), lerp(ey, py, i / 60) + j, 0xffffff, (j ? 0.24 : 0.6) * (0.8 + 0.2 * Math.sin(i / 3 - TAU * 14 * t)));
   const fan = 2.93 + 0.1 * sine(t, 1);
   [0xff6f8e, 0xffb06a, 0xffe98a, 0x7ff0b4, 0x6cc4ff, 0xb48cff].forEach((col, k) => {
     for (let i = 5; i < 150; i++) {
@@ -2401,16 +2444,16 @@ function drawRift(c, S, t) {
   }
   glow(c, px, py, 13, 0xffffff, 0.22);
 
-  const p1 = 8 * t + 0.2;
-  const p2 = 8 * t + 0.66;
-  eel(c, P.pink, phase(p1), Math.floor(p1) % 8, (s) => [236 - 206 * s, 63 + 34 * (1 - s) ** 3 + 5 * s * s], t);
-  eel(c, P.teal, phase(p2), (Math.floor(p2) % 8) + 20, (s) => [236 - 190 * s, 99 + 42 * s], t);
+  const p1 = 3 * t + 0.2;
+  const p2 = 3 * t + 0.66;
+  eel(c, P.pink, phase(p1), Math.floor(p1) % 3, (s) => [236 - 206 * s, 63 + 34 * (1 - s) ** 3 + 5 * s * s], t);
+  eel(c, P.teal, phase(p2), (Math.floor(p2) % 3) + 20, (s) => [236 - 190 * s, 99 + 42 * s], t);
   [[142, 82, 6, "violet"], [44, 104, 7, "pink"], [334, 112, 6.5, "teal"], [186, 26, 4.5, "blue"], [86, 74, 4.5, "teal"], [322, 58, 4, "violet"]].forEach(([x, y, r, f], i) =>
     jelly(c, Math.round(x + 6 * sine(t, 1, i / 6)), Math.round(y + 7 * sine(t, 2, i / 5)), r, P[f], t, i / 6, dark ? 0.22 : 0.16));
 
   // Pool: a still mirror until something touches it.
   const drops = [[214, 190, 0.1], [150, 184, 0.45], [262, 204, 0.72], [186, 206, 0.9]];
-  const swell = hold(t, 288);
+  const swell = hold(t, 540);
   for (let y = POOL - 1; y < H; y++) {
     const d = Math.max(0, y - POOL);
     const row = Math.round(Math.sin(TAU * (y / 6.1 + 5 * swell)) * (0.3 + d * 0.05));
@@ -2489,7 +2532,7 @@ function drawRift(c, S, t) {
   }
   // Motes drift toward the rift.
   for (let i = 0; i < 64; i++) {
-    const q = phase(t, 1 + (i % 3), hash(i, 1, 450));
+    const q = phase(t, 1 + (i % 2), hash(i, 1, 450));
     const a = hash(i, 2, 450) * TAU + q * 0.8;
     const [x, y] = onRing(2.3 - q * 1.5, a);
     if (y < POOL) c.set(x, y, P[FAMILY[i % 6]][dark ? 4 : 5], 0.9 * Math.sin(Math.PI * q));
@@ -2883,10 +2926,10 @@ function forgeBuild(mode) {
   const stars = Array.from({ length: 70 }, (_, i) => [hash(i, 1, 560) * W, hash(i, 2, 560) * 84, hash(i, 3, 560)]);
   return { P, dark, sky: bake(sky), far: bake(far), cave: bake(cave), built: bake(built), bridge: bake(bridge), near: bake(near), wheel, stars };
 }
-const forgeClouds = cloudBank(570, { gap: 96, y: 122, w: 120, h: 40, n: 34, dir: -1 });
+const forgeClouds = cloudBank(570, { gap: 96, y: 122, w: 120, h: 48, n: 46, dir: -1 });
 
 function fire(c, x, y, w, h, now, seed, arch = false) {
-  const t = hold(now, 288);
+  const t = hold(now, 540);
   for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
     if (arch && j > h - 1 - (1 - Math.sqrt(Math.max(0, 1 - (((i + 0.5) / w) * 2 - 1) ** 2))) * w * 0.5) continue;
     const n = noiseY((x + i) / 2.3, j / 3.4 - 48 * t, seed, 16);
@@ -2896,19 +2939,20 @@ function fire(c, x, y, w, h, now, seed, arch = false) {
 }
 
 function drawLava(c, S, now) {
-  const t = hold(now, 288);
-  // Crust plates drift left on a bright melt. Twelve cells pass each loop, and the pattern repeats every twelve.
-  const per = 12;
-  const cell = (ix, iy, s) => hash(((ix % per) + per) % per, iy, s);
+  const t = hold(now, 540);
+  // Crust plates drift left on a bright melt, four cells in a loop. On the way each plate slowly takes
+  // the shape of the one four places ahead, so the pattern closes without repeating across the lake.
+  const pass = 4;
+  const cell = (ix, iy, s) => lerp(hash(ix, iy, s), hash(ix - pass, iy, s), t);
   const bank = knots([[0, 184], [72, 183], [100, 181], [120, 176], [128, LAKE], [330, LAKE], [340, LAKE + 3]]);
-  const top = (x) => bank(x) + Math.sin(TAU * (x / 53 + 3 * t)) * 0.6;
+  const top = (x) => bank(x) + Math.sin(TAU * (x / 53 + 2 * t)) * 0.6;
   for (let y = LAKE - 1; y < H; y++) {
     const near = (y - LAKE) / 44;
     const sx = 17 + near * 18;
     const sy = 3.2 + near * 5.4;
     for (let x = 0; x < W; x++) {
       if (y < top(x)) continue;
-      const u = (x + 1.6 * Math.sin(TAU * (y / 17 + 2 * t))) / sx + per * t;
+      const u = (x + 1.6 * Math.sin(TAU * (y / 17 + 2 * t))) / sx + pass * t;
       const w = (y - LAKE) / sy;
       const ix = Math.floor(u);
       const iy = Math.floor(w);
@@ -2955,7 +2999,8 @@ function drawFall(c, S, t) {
 
 function drawWheel(c, S, t) {
   const { P } = S;
-  const turn = 3 * t;
+  // One turn per loop: the rim keeps to about half the speed of the lava that drives it.
+  const turn = t;
   const [cx, cy] = HUB;
   for (const [x, y, r] of S.wheel) if (r > 44 && r < 62.5) c.set(cx + x + 6, cy + y - 1, pick(P.iron, r > 60 ? 0.4 : 0.14));
   for (const [x, y, r, a] of S.wheel) {
@@ -2979,7 +3024,7 @@ function drawWheel(c, S, t) {
       const low = a > 0 ? a : a + TAU;
       const full = gate(low, 1.35, 1.75, 3.5, 3.72);
       if (f < 0.16) col = pick(P.wood, clamp(0.6 + sheen - (f < 0.05 ? 0.2 : 0), 0, 0.99));
-      else if (full > 0.05) col = mix(P.iron[0], pick(LAVA, clamp(0.46 + 0.36 * full - Math.abs(f - 0.58) * 0.6 + 0.1 * Math.sin(x + TAU * 12 * t), 0, 0.99)), full);
+      else if (full > 0.05) col = mix(P.iron[0], pick(LAVA, clamp(0.46 + 0.36 * full - Math.abs(f - 0.58) * 0.6 + 0.1 * Math.sin(x + TAU * 6 * t), 0, 0.99)), full);
       else col = pick(P.iron, r > 52 ? 0.1 : 0.26);
     } else if (r >= 42) col = pick(P.iron, clamp(0.5 + sheen + (r > 45 ? 0.24 : r < 43 ? -0.3 : 0) + (phase(q * 30) < 0.14 ? 0.24 : 0), 0, 0.99));
     else if (r >= 13) {
@@ -2989,7 +3034,7 @@ function drawWheel(c, S, t) {
       // Tie rods cross between the spokes.
       const rod = Math.abs(Math.abs(s) * 6 - 0.55 - (r - 13) / 13) < 0.13 && r < 41;
       if (Math.abs(d) < half) {
-        let v = 0.5 + (Math.abs(d) < 1.2 ? 0.02 : 0) - (Math.abs(d) > half - 1 ? 0.3 : 0) + (d * (Math.sin(a) > 0 ? 1 : -1) > half * 0.4 ? 0.2 : 0) + (noise(d + 20, r / 8, 591 + Math.floor(q * 6 + 0.5)) - 0.5) * 0.26;
+        let v = 0.5 + (Math.abs(d) < 1.2 ? 0.02 : 0) - (Math.abs(d) > half - 1 ? 0.3 : 0) + (d * (Math.sin(a) > 0 ? 1 : -1) > half * 0.4 ? 0.2 : 0) + (noise(d + 20, r / 8, 591 + Math.floor(phase(q + 1 / 12) * 6)) - 0.5) * 0.26;
         col = pick(P.wood, clamp(v, 0, 0.99));
         if ((r > 18 && r < 21) || (r > 36 && r < 39)) col = pick(P.iron, clamp(0.55 + (Math.abs(d) < 1 ? 0.4 : 0), 0, 0.99));
       } else if (rod) col = P.iron[3];
@@ -3059,7 +3104,7 @@ const DRAGON = [
 
 function drawForge(c, S, t) {
   const { P, dark } = S;
-  const slow = hold(t, 192);
+  const slow = hold(t, 270);
   stamp(c, S.sky);
   if (dark) for (const [x, y, m] of S.stars) c.set(x, y, 0xffe8d0, 0.2 + 0.5 * m + 0.2 * Math.round(sine(t, 3 + Math.floor(m * 5), m)));
   else {
@@ -3069,7 +3114,7 @@ function drawForge(c, S, t) {
   forgeClouds(c, P.cloud, slow, dark ? 306 : 178, 0.9);
   // The volcano breathes: ash column, vent glow, slow rivers.
   for (let i = 0; i < 26; i++) {
-    const q = phase(slow, 3, i / 26);
+    const q = phase(slow, 1, i / 26);
     const x = 306 - q * q * 74 + Math.sin(q * 9 + i) * 3;
     const r = 3 + q * 15;
     const hot = (dark ? 0.7 : 0.45) * (1 - q) ** 3;
@@ -3084,7 +3129,7 @@ function drawForge(c, S, t) {
     let x = 306;
     for (let j = 0; j < n; j++) {
       x += dir * (0.35 + 0.5 * hash(j >> 2, seed, 600));
-      const v = 0.72 + 0.26 * Math.sin(TAU * (j / 15 - 6 * t)) - j / (n * 2);
+      const v = 0.72 + 0.26 * Math.sin(TAU * (j / 15 - 4 * t)) - j / (n * 2);
       const a = 1 - smooth(0.6, 1, j / n);
       c.rect(x, 64 + j, j > 30 ? 2 : 1, 1, pick(LAVA, clamp(v, 0, 0.99)), a);
       c.set(x + 1, 64 + j, LAVA[3], 0.4 * a);
@@ -3118,10 +3163,10 @@ function drawForge(c, S, t) {
       c.disk(X - r * 0.25, y - q * rise - r * 0.3, r * 0.62, mix(P.smoke[2 + (i % 2)], LAVA[5], 0.3 * (1 - q)), a);
     }
   };
-  plume(284, 58, 4, 58, -20, 8, 0);
-  plume(362, 82, 3, 44, -26, 7, 0.3);
+  plume(284, 58, 3, 58, -20, 8, 0);
+  plume(362, 82, 2, 44, -26, 7, 0.3);
   stamp(c, S.built);
-  plume(57, 89, 4, 30, 9, 3.4, 0.1);
+  plume(57, 89, 3, 30, 9, 3.4, 0.1);
 
   // Fire behind the doors.
   fire(c, 40, 170, 17, 34, t, 610, true);
@@ -3146,18 +3191,19 @@ function drawForge(c, S, t) {
   for (const [x, w] of [[9, 5], [24, 6], [51, 4], [67, 7], [84, 4], [97, 5]]) for (let i = 0; i < w; i++) c.rect(x + i, 46 + troughAt(x) - (i > 0 && i < w - 1 ? 1 : 0), 1, 3, P.iron[i % 3 === 1 ? 2 : 1]);
   if (dark) glow(c, 60, 46, 66, LAVA[5], 0.2, 0.18);
   // A keeper walks the channel wall with a lamp.
-  const kx = Math.round(52 + 40 * sine(t, 1, 0.4));
+  const walk = 62.5 + 22 * sine(t, 1, 0.4);
+  const kx = Math.round(walk);
   const kl = sine(t, 1, 0.65) < 0;
-  c.sprite(kx, 38 + troughAt(kx + 2), WALK[Math.floor(phase(t, 28) * 4)], { h: P.iron[1], f: 0xd99a78, c: P.cloth[1], a: P.cloth[0], l: P.iron[0] }, kl);
+  c.sprite(kx, 38 + troughAt(kx + 2), stride(walk), { h: P.iron[1], f: 0xd99a78, c: P.cloth[1], a: P.cloth[0], l: P.iron[0] }, kl);
   c.rect(kx + (kl ? -1 : 4), 42, 2, 2, P.lamp);
   glow(c, kx + (kl ? 0 : 5), 43, 8, P.lamp, 0.34);
 
   drawFall(c, S, t);
   drawWheel(c, S, t);
   // The wheel drives a pinion on the chimney, and the pinion drives the hammer.
-  gear(c, P.bronze, 283, 131, 12, 8, -(3 * 30 * t) / 8 + 0.03);
-  gear(c, P.iron, 283, 109, 7, 8, (3 * 30 * t) / 8);
-  const beat = phase(t, 24);
+  gear(c, P.bronze, 283, 131, 12, 8, -(30 * t) / 8 + 0.03);
+  gear(c, P.iron, 283, 109, 7, 8, (30 * t) / 8);
+  const beat = phase(t, 15);
   const drop = beat < 0.12 ? beat / 0.12 : 1 - smooth(0.2, 0.85, beat);
   const hy = Math.round(118 + 21 * drop * drop);
   c.rect(309, 112, 3, hy - 112, P.iron[4]);
@@ -3167,7 +3213,7 @@ function drawForge(c, S, t) {
   c.rect(302, 114, 2, 30, P.iron[1]);
   c.rect(317, 114, 2, 30, P.iron[1]);
   // Billets step under the hammer and cool as they go.
-  const step = 24 * t + smooth(0.3, 0.8, beat) - beat;
+  const step = 15 * t + smooth(0.3, 0.9, beat) - beat;
   for (let k = 0; k < 9; k++) {
     const x = 341 - (phase((step + k) / 9) * 9) * 9;
     const heat = clamp((x - 266) / 72);
@@ -3176,7 +3222,7 @@ function drawForge(c, S, t) {
       c.rect(x, 145, 6, 1, pick(LAVA, 0.24 + heat * 0.75));
     }
   }
-  if (beat > 0.1 && beat < 0.7) sparks(c, 310, 145, (beat - 0.1) / 0.6, 620 + Math.floor(24 * t), 16, 25);
+  if (beat > 0.1 && beat < 0.7) sparks(c, 310, 145, (beat - 0.1) / 0.6, 620 + Math.floor(15 * t), 16, 25);
   glow(c, 310, 144, 13, LAVA[6], 0.5 * gate(beat, 0.08, 0.13, 0.15, 0.5));
   for (let i = 0; i < 5; i++) {
     const q = clamp((beat - 0.12 - i * 0.02) / 0.8);
@@ -3216,7 +3262,7 @@ function drawForge(c, S, t) {
     c.disk(142 + s * (15 + q * 24), 176 - Math.sin(Math.PI * q) * (6 + 15 * hash(i, 3, 631)), (1 - q) * 1.9, LAVA[7 + (i % 2)], 1 - q * q);
   }
   for (let k = 0; k < 4; k++) {
-    const q = phase(t, 8, k / 4);
+    const q = phase(t, 5, k / 4);
     for (let a = 0; a < 90; a++) {
       const th = (a / 90) * Math.PI;
       c.set(143 + Math.cos(th) * (24 + q * 52), 176 + Math.sin(th) * (3 + q * 15), LAVA[8], 0.6 * (1 - q));
@@ -3229,7 +3275,7 @@ function drawForge(c, S, t) {
     const a = gate(sq, 0, 0.05, 0.48, 0.55);
     for (let k = 26; k >= 0; k--) {
       const x = 268 - sq * 150 + k * 1.5;
-      const lift = Math.sin(k * 0.42 - TAU * 26 * t) * 2.6 * a + 2.2 * a - 1.6;
+      const lift = Math.sin(k * 0.42 - TAU * 12 * t) * 2.6 * a + 2.2 * a - 1.6;
       if (lift < 0) continue;
       c.rect(x, 197 - lift, 2, lift + 1.5, k % 4 === 0 ? 0x6a1c30 : 0x34102a);
       c.set(x, 197 - lift, LAVA[k % 3 ? 5 : 7]);
@@ -3244,8 +3290,8 @@ function drawForge(c, S, t) {
     c.rect(x - 9, 198, 52, 1, LAVA[8], 0.35 * a);
   }
 
-  // Smiths. The left one works the anvil; each fourth blow is a big one.
-  const blow = phase(t, 20);
+  // A smith works the anvil.
+  const blow = phase(t, 18);
   const down = blow > 0.42 && blow < 0.72;
   c.rect(100, 166, 10, 2, P.iron[2]);
   c.rect(98, 166, 12, 1, P.iron[5]);
@@ -3254,10 +3300,10 @@ function drawForge(c, S, t) {
   c.rect(99, 172, 11, 2, P.wood[2]);
   c.rect(102, 165, 6, 1, LAVA[7]);
   c.sprite(92, 160, SMITH[down ? 1 : 0], { h: P.iron[1], f: 0xd89470, a: P.cloth[0], w: 0xc88464, l: P.iron[0], m: P.iron[5] });
-  if (blow > 0.42) sparks(c, 104, 164, (blow - 0.42) / 0.58, 640 + Math.floor(20 * t), 13, 21);
+  if (blow > 0.42) sparks(c, 104, 164, (blow - 0.42) / 0.58, 640 + Math.floor(18 * t), 13, 21);
   glow(c, 104, 165, 9, LAVA[6], 0.24 + 0.3 * gate(blow, 0.4, 0.45, 0.5, 0.8));
   // Bellows between the smith and the furnace.
-  const squeeze = 0.5 + 0.5 * sine(t, 16);
+  const squeeze = 0.5 + 0.5 * sine(t, 12);
   poly(c, [[66, 169], [80, 164 - squeeze * 4], [80, 171]], P.wood[2]);
   c.line(66, 169, 80, 164 - squeeze * 4, P.wood[4]);
   for (let i = 0; i < 4; i++) c.line(70 + i * 3, 168 - (i + 1) * (0.3 + squeeze * 0.7), 70 + i * 3, 170, P.brick[3]);
@@ -3266,8 +3312,9 @@ function drawForge(c, S, t) {
   c.sprite(370, 140, STAND, { h: P.iron[1], f: 0xd89470, c: P.brick[3], l: P.iron[0] }, true);
   c.line(371, 144, 366 - dig * 4, 146 - (1 - dig) * 4, P.wood[3]);
   c.rect(364 - dig * 4, 145 - (1 - dig) * 4, 3, 2, P.iron[4]);
-  const bx = Math.round(278 + 10 * sine(t, 1));
-  c.sprite(bx, 140, WALK[Math.floor(phase(t, 12) * 4)], { h: P.iron[0], f: 0xd89470, c: P.cloth[1], a: P.cloth[0], l: P.iron[0] }, sine(t, 1, 0.25) < 0);
+  const push = 278 + 10 * sine(t, 1);
+  const bx = Math.round(push);
+  c.sprite(bx, 140, stride(push), { h: P.iron[0], f: 0xd89470, c: P.cloth[1], a: P.cloth[0], l: P.iron[0] }, sine(t, 1, 0.25) < 0);
   for (const [x, lean] of [[259, -1], [265, 0], [276, 1], [284, 0], [295, 1], [367, 0], [374, 1], [382, 0]]) c.line(x, 148, x + lean, 141, P.iron[3]);
   cable(c, 258, 141, 277, 141, 1.2, P.iron[4]);
   cable(c, 277, 141, 296, 142, 0.8, P.iron[4]);
@@ -3289,13 +3336,13 @@ function drawForge(c, S, t) {
   // Lantern on the near ledge, and embers over everything.
   c.line(66, 198, 66, 184, P.iron[2]);
   c.line(66, 184, 71, 184, P.iron[2]);
-  const sw = 1.3 * sine(t, 4);
+  const sw = 1.3 * sine(t, 8);
   c.line(71, 184, 71 + sw, 187, P.iron[3]);
   c.rect(70 + sw, 187, 4, 5, P.iron[1]);
   c.rect(71 + sw, 188, 2, 3, P.lamp);
   glow(c, 72 + sw, 189, 14, P.lamp, dark ? 0.44 : 0.32);
   for (let i = 0; i < 74; i++) {
-    const q = phase(t, 2 + (i % 4), hash(i, 1, 660));
+    const q = phase(t, 1 + (i % 3), hash(i, 1, 660));
     const x = 60 + hash(i, 2, 660) * 290 + Math.sin(TAU * (q * 1.5 + i / 9)) * (3 + q * 9);
     const y = 184 - q * (60 + 110 * hash(i, 3, 660));
     c.set(x, y, LAVA[q < 0.3 ? 8 : q < 0.6 ? 6 : 4], Math.sin(Math.PI * q ** 0.6) * 0.95);

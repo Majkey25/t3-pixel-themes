@@ -35,10 +35,13 @@ def check_animation(path):
             loop = data[start + 4:start + 6]
         elif kind == b"ANMF":
             frames += 1
-            duration += int.from_bytes(data[start + 12:start + 15], "little")
+            delay = int.from_bytes(data[start + 12:start + 15], "little")
+            if delay not in (33, 34):
+                raise ValueError(f"{path.name} has an unexpected delay at frame {frames}")
+            duration += delay
     if (offset != len(data) or size != expected or loop != b"\x00\x00"
-            or frames < 2 or duration != 24_000):
-        raise ValueError(f"{path.name} must contain a complete 24-second day/night loop")
+            or frames != 1080 or duration != 36_000):
+        raise ValueError(f"{path.name} must contain a 36-second day/night loop at 30 fps")
 
 
 def scene_css(stills, key, theme_id, *, focus, anchor=None):
@@ -53,19 +56,16 @@ def scene_css(stills, key, theme_id, *, focus, anchor=None):
   [data-workspace-area=conversation]::before{--lamp:max(75px,(var(--view) - 58rem)/4)}
 }"""
     else:
-        offset = f"--offset:calc((var(--view) - var(--scene))*{anchor});"
-        wide = ""
-    if theme_id == "van-gogh-starry-night":
-        # Keep the exposed strip of unpainted canvas outside the workspace.
-        css = css.replace("--scene:max(var(--view),", "--scene:max(var(--view)*1.03,")
-        w *= 1.03
+        # A phone shows a third of the scene. Desktop windows cut a little off one or both sides.
+        phone, desktop = (f"--offset:calc((var(--view) - var(--scene))*{side})" for side in anchor)
+        offset = phone + ";"
+        wide = f"@media(min-width:950px){{[data-workspace-area=conversation]::before{{{desktop}}}}}"
     for marker, value in {
         "ASPECT": f"{100 * w / h:.6f}", "FOCUS": str(focus), "OFFSET": offset, "WIDE": wide,
-        "RENDER": "pixelated" if anchor is None else "auto",
     }.items():
         css = css.replace(f"__{marker}__", value)
     for mode in ("light", "dark"):
-        still = (stills / f"{key}-{mode}.webp").read_bytes()
-        encoded = b64encode(still).decode("ascii")
-        css = css.replace(f"__{mode.upper()}__", f'url("data:image/webp;base64,{encoded}")')
+        [still] = stills.glob(f"{key}-{mode}.*")
+        encoded = b64encode(still.read_bytes()).decode("ascii")
+        css = css.replace(f"__{mode.upper()}__", f'url("data:image/{still.suffix[1:]};base64,{encoded}")')
     return css

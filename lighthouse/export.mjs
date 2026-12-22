@@ -60,9 +60,7 @@ for (const name of hue ? [hue] : Object.keys(grades)) {
     id: "pixel-horizons-lighthouse-cove-" + name,
     width: W,
     height: H,
-    fps: 24,
     still: new URL("./stills/" + name, import.meta.url),
-    lossless: true,
     render: (mode, t) => (mode === "light" ? day(renderRGB("day", t)) : night(renderRGB("night", t))),
   });
 }

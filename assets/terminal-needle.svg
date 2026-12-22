@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 174 60">
   <!--live-->
-  <style>.n{transform-origin:58px 50px;animation:n 9s ease-in-out infinite}@keyframes n{0%,to{transform:rotate(-46deg)}9%{transform:rotate(-8deg)}13%{transform:rotate(-15deg)}27%{transform:rotate(4deg)}31%{transform:rotate(-1deg)}46%{transform:rotate(13deg)}50%{transform:rotate(7deg)}63%{transform:rotate(-22deg)}68%{transform:rotate(-17deg)}84%{transform:rotate(-34deg)}}.h{animation:h 4.5s ease-in-out infinite}@keyframes h{50%{opacity:.1}}</style>
+  <style>.n{transform-origin:58px 50px;animation:n 13.5s ease-in-out infinite}@keyframes n{0%,to{transform:rotate(-46deg)}9%{transform:rotate(-8deg)}13%{transform:rotate(-15deg)}27%{transform:rotate(4deg)}31%{transform:rotate(-1deg)}46%{transform:rotate(13deg)}50%{transform:rotate(7deg)}63%{transform:rotate(-22deg)}68%{transform:rotate(-17deg)}84%{transform:rotate(-34deg)}}.h{animation:h 6.75s ease-in-out infinite}@keyframes h{50%{opacity:.1}}</style>
   <radialGradient id="a"><stop stop-color="#fff3c0"/><stop offset=".22" stop-color="#ffb347" stop-opacity=".9"/><stop offset="1" stop-color="#ff8a10" stop-opacity="0"/></radialGradient>
   <circle class="h" cx="141" cy="30" r="30" fill="url(#a)"/>
   <!--/live-->

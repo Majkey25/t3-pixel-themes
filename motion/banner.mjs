@@ -52,13 +52,13 @@ await lettering("Pixel Horizons", 44, 44, 2, [0xfffeed, 0xfff6da, 0xffecb6, 0xff
 await lettering("Themes for T3 Code", 20, 75, 1, [0xfff0bc, 0xffcc80]);
 
 const frames = [];
-for (let i = 0; i < pages; i += 3) {
+for (let i = 0; i < pages; i += 4) {
   const night = Buffer.allocUnsafe(w * pageHeight * 3);
   for (let y = 0; y < pageHeight; y++) {
     const j = ((i * pageHeight + y) * width + w) * 3;
     artwork.copy(night, y * w * 3, j, j + w * 3);
   }
-  pets.draw(night, (i * 24000) / pages);
+  pets.draw(night, (i * 36000) / pages);
   const frame = night.subarray(8 * w * 3, (8 + h) * w * 3);
   for (const [offset, color] of title) frame.writeUIntBE(color, offset, 3);
   const raw = { width: w, height: h, channels: 3 };
@@ -71,7 +71,7 @@ for (let i = 0; i < pages; i += 3) {
 }
 
 const raw = { width: 2 * w, height: 2 * h * frames.length, channels: 3, pageHeight: 2 * h };
-const delay = frames.map((_, i) => (i % 2 ? 130 : 120));
+const delay = frames.map((_, i) => (i % 3 ? 130 : 140));
 await sharp(Buffer.concat(frames), { raw })
   .gif({
     colours: 192,

@@ -19,6 +19,12 @@ const visit = (t, a, b, ease = 0.02) => {
   return p > n ? 0 : smooth(0, ease, p) * smooth(0, ease, n - p);
 };
 
+// A band of mist stays in its place: it grows, drifts a few pixels with the wind and thins out. Returns [shift, size].
+const wisp = (t, start, reach) => {
+  const u = phase(t + start);
+  return [reach * (u - 0.5), Math.sin(Math.PI * u)];
+};
+
 function hash(x, y, s) {
   let h = Math.imul(x | 0, 0x27d4eb2d) ^ Math.imul(y | 0, 0x165667b1) ^ Math.imul(s | 0, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
@@ -479,12 +485,11 @@ function reefFar(c, P, dark, t) {
   })));
 }
 
-const mantaAt = (t) => ({ x: phase((t * 558 + 268) / 558) * 558 - 158, y: 66 + 5 * sine(t, 1, 0.1), flap: sine(t, 7, 0.52) });
+const mantaAt = (t) => ({ x: phase(t + 0.307) * 560 - 62, y: 66 + 5 * sine(t, 1, 0.1), flap: sine(t, 7, 0.52) });
 
 // The manta: two flexing wings sampled in (span, chord) space around a domed back.
 function manta(c, P, t, dark) {
   const { x, y, flap } = mantaAt(t);
-  if (x < -90 || x > 470) return;
   const R = P.manta, lag = sine(t, 7, 0.4);
   const curl = (u) => u * u * lerp(flap, lag, u);
   ribbon(c, (u) => [x - 40 - u * 62, y + 3 + Math.sin(u * 4.6 - t * TAU * 7) * 5 * u + u * 5], (u) => 1.5 * (1 - u), 90, (u, v) => R[v < 0 ? 4 : 1]);
@@ -572,7 +577,7 @@ function turtle(c, P, x, y, tilt, stroke, dark) {
 }
 
 function clam(c, x, y, open, P, pearl, w = 14) {
-  const V = P.violet, G = P.aqua, k = w / 14, f = 1.12 / k, gape = 1.5 + open * 9 * k;
+  const V = P.violet, G = P.aqua, k = w / 14, f = 1.12 / k, gape = 1.5 + open * 9 * k, mouth = [];
   for (let i = -w; i <= w; i++) {
     const e = Math.sqrt(1 - (i / (w + 0.5)) ** 2), rib = Math.cos(i * f), wavy = Math.sin(i * f + 1.2) * 1.1 * k;
     const hi = -gape * e + wavy, lo = wavy * 0.7 + 1, top = hi - 7.5 * k * e - 1 + rib * 0.7, foot = lo + 7 * k * e + rib * 0.7;
@@ -580,8 +585,12 @@ function clam(c, x, y, open, P, pearl, w = 14) {
     for (let j = Math.round(hi); j <= lo; j++) c.set(x + i, y + j, pick(G, clamp(0.1 + 0.75 * (j - hi) / (lo - hi + 0.1) + 0.12 * Math.sin(i * 0.9 + j * 1.4), 0, 0.999)));
     for (let j = Math.round(lo); j <= foot; j++) c.set(x + i, y + j, pick(V, clamp(0.66 + rib * 0.17 - (j - lo) / k * 0.075 - i / k * 0.011, 0, 0.999)));
     c.set(x + i, y + Math.round(hi), V[5]); c.set(x + i, y + Math.round(lo), G[5]);
+    mouth.push([y + Math.round(hi), y + Math.round(lo)]);
   }
-  if (open > 0.4) { ball(c, x + 1, y - 2 * k, 3 * k, 3 * k, pearl); c.set(x + 1 - k, y - 3 * k, 0xffffff); }
+  if (open > 0) { // the pearl lies still while the shell lifts off it
+    const inside = guard(c, (px, py, q) => { const m = mouth[Math.round(px) - x + w]; if (Math.round(py) > m[0] && Math.round(py) < m[1]) c.set(px, py, q); });
+    ball(inside, x + 1, y - 2 * k, 3 * k, 3 * k, pearl); inside.set(x + 1 - k, y - 3 * k, 0xffffff);
+  }
 }
 
 function bubble(c, x, y, r, color, a) {
@@ -607,8 +616,8 @@ function glassReef(c, mode, t) {
   // Silversides wheel in the blue and open a lane for the manta.
   const m = mantaAt(t), fish = [];
   for (let i = 0; i < 150; i++) {
-    const a = TAU * (hash(i, 1, 101) + 3 * t), q = Math.pow(hash(i, 2, 101), 0.6), z = Math.sin(a);
-    let x = 226 + 20 * sine(t, 1, 0.2) + Math.cos(a) * (20 + 44 * q) + 5 * sine(t, 4, hash(i, 3, 101));
+    const a = TAU * (hash(i, 1, 101) + t), q = Math.pow(hash(i, 2, 101), 0.6), z = Math.sin(a);
+    let x = 226 + 20 * sine(t, 1, 0.2) + Math.cos(a) * (20 + 44 * q) + 5 * sine(t, 2, hash(i, 3, 101));
     let y = 112 + 7 * sine(t, 2) + z * (7 + 13 * q) + (hash(i, 4, 101) - 0.5) * 22 + Math.cos(a) * 9;
     const dx = x - m.x, dy = (y - m.y) * 1.25, d = Math.hypot(dx, dy) || 1, push = Math.max(0, 74 - d) * 0.72;
     x += dx / d * push * 0.7; y += dy / d * push * 0.8 + push * 0.12;
@@ -621,8 +630,8 @@ function glassReef(c, mode, t) {
     if (z > 0.1) { c.set(x + dir * 2, y, P.silver[lit]); c.set(x, y + 1, P.silver[Math.max(0, lit - 1)]); if (i & 1) c.set(x - dir * 2, y - 1, P.silver[0]); }
   }
 
-  // The turtle crosses the empty water between two manta passes, up toward the light.
-  const tq = phase(t - 0.47) / 0.42;
+  // The turtle follows the manta across the empty water, up toward the light, and is gone before the next pass.
+  const tq = phase(t - 0.25) / 0.7;
   if (tq < 1) {
     const x = lerp(-34, 424, tq), y = 104 - 62 * smooth(0, 0.9, tq) + 5 * Math.sin(tq * 14);
     turtle(c, P, x, y, -0.2 + 0.16 * Math.cos(tq * 14) - 0.1 * Math.sin(tq * Math.PI), Math.sin(tq * TAU * 7), dark);
@@ -649,15 +658,16 @@ function glassReef(c, mode, t) {
   vase(c, 349, 142, 10, 44, P.glass, 3); vase(c, 333, 150, 7, 30, P.glass, -5); vase(c, 361, 137, 6, 24, P.glass, 5);
 
   // The moray slides out to watch the school pass, then backs into its den.
-  const out = visit(t, 0.12, 0.5, 0.05);
+  const out = visit(t, 0.12, 0.5, 0.1);
   if (out > 0.02) {
-    const reach = 25 * out, gape = 1.4 + 1.2 * sine(t, 12);
-    ribbon(c, (u) => [281 - u * (reach + 3), 193 - Math.sin(u * 1.5) ** 2 * 7 * out + 1.4 * u * sine(t, 5, u * 0.4)], (u) => 3.6 + u * 1.2, 70, (u, v) => (u * reach < 3 - v * 2 ? (u * reach < 1.4 - v ? null : P.gold[0]) : hash((u * reach) / 2, v * 2, 9) > 0.7 ? P.gold[1] : pick(P.gold, clamp(0.56 - v * 0.32 - 0.3 * smooth(9, 2, u * reach), 0, 0.999))));
+    const reach = 25 * out, gape = 1.4 + 1.2 * sine(t, 12), lit = smooth(0.02, 0.12, out);
+    const eel = guard(c, (x, y, q) => c.set(x, y, q, lit)); // the head comes out of the dark of the den
+    ribbon(eel, (u) => [281 - u * (reach + 3), 193 - Math.sin(u * 1.5) ** 2 * 7 * out + 1.4 * u * sine(t, 5, u * 0.4)], (u) => 3.6 + u * 1.2, 70, (u, v) => (u * reach < 3 - v * 2 ? (u * reach < 1.4 - v ? null : P.gold[0]) : hash((u * reach) / 2, v * 2, 9) > 0.7 ? P.gold[1] : pick(P.gold, clamp(0.56 - v * 0.32 - 0.3 * smooth(9, 2, u * reach), 0, 0.999))));
     const hx = 278 - reach, hy = 193 - Math.sin(1.5) ** 2 * 7 * out + 1.4 * sine(t, 5, 0.4);
-    ribbon(c, (u) => [hx - u * 9, hy - 1.5 - u * 0.6], (u) => 3.4 * (1 - u * 0.62), 24, (u, v) => pick(P.gold, clamp(0.66 - v * 0.24, 0, 0.999)));
-    ribbon(c, (u) => [hx - u * 8, hy + 2 + u * gape], (u) => 2 * (1 - u * 0.5), 20, (u, v) => pick(P.gold, clamp(0.44 - v * 0.24, 0, 0.999)));
-    c.line(hx - 3, hy + 1.4, hx - 9, hy + 1 + gape * 0.4, P.ink);
-    c.set(hx - 4, hy - 3, P.foam); c.set(hx - 5, hy - 3, P.ink);
+    ribbon(eel, (u) => [hx - u * 9, hy - 1.5 - u * 0.6], (u) => 3.4 * (1 - u * 0.62), 24, (u, v) => pick(P.gold, clamp(0.66 - v * 0.24, 0, 0.999)));
+    ribbon(eel, (u) => [hx - u * 8, hy + 2 + u * gape], (u) => 2 * (1 - u * 0.5), 20, (u, v) => pick(P.gold, clamp(0.44 - v * 0.24, 0, 0.999)));
+    eel.line(hx - 3, hy + 1.4, hx - 9, hy + 1 + gape * 0.4, P.ink);
+    eel.set(hx - 4, hy - 3, P.foam); eel.set(hx - 5, hy - 3, P.ink);
   }
 
   // Anemone garden: a clownfish pair plays peekaboo between the tentacle rows.
@@ -672,20 +682,19 @@ function glassReef(c, mode, t) {
   crown(c, 326, 196, 10, 11, P.pink, P.gold[5], t, 113, false);
   crown(c, 326, 197, 9, 9, P.pink, P.gold[4], t, 114, true);
 
-  // The first school keeps its route, larger now and in two species.
-  const sx = phase((t * 560 + 330) / 560) * 560 - 90;
+  // The first school patrols the open water between the banks. Each fish turns in its own moment.
   for (let i = 0; i < 34; i++) {
     const u = hash(i, 1, 121), v = hash(i, 2, 121), small = i % 3 === 0;
-    const x = sx + (u - 0.5) * 118 + 5 * sine(t, 4, v), y = 122 + (v - 0.5) * 36 * (1.1 - Math.abs(u - 0.5)) + 7 * Math.sin((sx + u * 90) / 34) * 0.7 + 1.6 * sine(t, 9, u);
+    const leg = TAU * (t + 0.1 - 0.03 * v), sx = 205 + 75 * Math.asin(0.95 * Math.sin(leg)) / Math.asin(0.95), back = Math.cos(leg) < 0;
+    const x = sx + (u - 0.5) * 118 + 5 * sine(t, 2, v), y = 122 + (v - 0.5) * 36 * (1.1 - Math.abs(u - 0.5)) + 7 * Math.sin((sx + u * 90) / 34) * 0.7 + 1.6 * sine(t, 9, u);
     const flick = phase(t, 72, u) < 0.5 ? 0 : 1;
-    if (small) c.sprite(x, y, CHROMIS[flick], { t: P.aqua[2], h: P.aqua[5], a: P.aqua[3], b: P.aqua[4], c: P.aqua[2], e: P.ink });
-    else { const r = i % 2 ? P.orange : P.pink; c.sprite(x, y, ANTHIAS[flick], { t: r[2], h: r[5], a: r[3], b: r[4], c: P.violet[3], e: P.ink }); }
+    if (small) c.sprite(x, y, CHROMIS[flick], { t: P.aqua[2], h: P.aqua[5], a: P.aqua[3], b: P.aqua[4], c: P.aqua[2], e: P.ink }, back);
+    else { const r = i % 2 ? P.orange : P.pink; c.sprite(x, y, ANTHIAS[flick], { t: r[2], h: r[5], a: r[3], b: r[4], c: P.violet[3], e: P.ink }, back); }
   }
-  // Two tangs and a moorish idol graze along the banks.
-  const g1 = phase(t, 1, 0.3), tx = 128 + 74 * Math.sin(TAU * g1), ty = 164 + 6 * sine(t, 3);
+  // Two tangs and a moorish idol graze along the banks. The second tang keeps to the wake of the first.
   const tint = { b: dark ? 0x3f6fe0 : 0x2f6fc4, B: dark ? 0x2a49b8 : 0x3f8fe0, h: dark ? 0x7fb6ff : 0x9ad0f5, d: dark ? 0x1b2f80 : 0x2458a0, k: P.ink, y: P.gold[4], e: P.foam };
-  c.sprite(tx, ty, TANG[phase(t, 40) < 0.5 ? 0 : 1], tint, Math.cos(TAU * g1) < 0);
-  c.sprite(tx - 19 * Math.sign(Math.cos(TAU * g1)), ty + 8 + 2 * sine(t, 4), TANG[phase(t, 40, 0.4) < 0.5 ? 0 : 1], tint, Math.cos(TAU * g1) < 0);
+  for (const lag of [0, 0.045])
+    c.sprite(128 + 74 * sine(t, 1, 0.3 - lag), 164 + 6 * sine(t, 3) + (lag ? 8 + 2 * sine(t, 4) : 0), TANG[phase(t, 40, lag * 9) < 0.5 ? 0 : 1], tint, sine(t, 1, 0.55 - lag) < 0);
   const ix = 246 + 28 * sine(t, 1, 0.55);
   c.sprite(ix, 134 + 5 * sine(t, 2, 0.1), IDOL, { w: dark ? 0xcfeaf2 : 0xfff8dc, k: P.ink, y: P.gold[4], o: P.orange[3], e: P.foam }, sine(t, 1, 0.8) < 0);
 
@@ -803,12 +812,12 @@ const nookPlate = (mode) => cached("nook-plate-" + mode, () => layer(512, 288, (
 }));
 
 function hermit(c, P, x, y, t, dir) {
-  const put = (i, j, col) => c.set(x + dir * i, y + j, col), step = phase(t, 40);
+  const put = (i, j, col) => c.set(x + dir * i, y + j, col), step = phase(t, 30);
   for (let k = 0; k < 3; k++) for (const side of [0, 1]) {
     const lift = phase(step + k / 3 + side / 2) < 0.4 ? 1 : 0, foot = 5 + k * 4;
     put(foot - side, -4 - lift, P.peach[1]); put(foot + 1 - side, -3 - lift, P.peach[side ? 1 : 2]); put(foot + 1 - side, -2 - lift, P.peach[2]); put(foot + 2 - side, -1 - lift, P.peach[1]);
   }
-  const bob = Math.round(Math.sin(step * TAU * 3) * 0.6);
+  const bob = Math.round(Math.sin(step * TAU) * 0.6);
   ball(c, x - dir * 3, y - 9 + bob, 9, 8, P.lilac, { tex: (px, py) => { const u = dir * (px - x) + 3, v = py - y + 9 - bob; return phase(Math.atan2(v, u) / TAU + Math.hypot(u, v) / 4.6) < 0.26 ? -0.26 : 0.05; } });
   ball(c, x + dir * 7, y - 6 + bob, 5, 4, P.peach);
   for (const i of [6, 10]) { put(i, -11 + bob, P.peach[3]); put(i, -12 + bob, P.white); put(i + 1, -12 + bob, P.ink); put(i, -13 + bob, P.ink); put(i + 1, -13 + bob, P.white); }
@@ -857,8 +866,8 @@ function jellyNook(c, mode, t) {
   for (let i = 0; i < mist.px.length; i += 3) c.set(mist.px[i], mist.px[i + 1], dark ? 0x3a72b0 : 0x86d8d0, 0.1 + mist.px[i + 2] * 0.1);
   kelp(c, 7, 232, 116, P.kelp, t, 1); kelp(c, 20, 236, 82, P.kelp, t, 3); kelp(c, 505, 226, 118, P.kelp, t, 2); kelp(c, 492, 232, 76, P.kelp, t, 5);
   // A mother fish leads her class home through the lower water while the mint jelly is high.
-  const trip = phase(t - 0.46) / 0.42;
-  if (trip < 1) for (let i = 8; i >= 0; i--) {
+  const trip = phase(t - 0.122);
+  for (let i = 8; i >= 0; i--) {
     const x = lerp(-30, 660, trip) - (i ? 16 + i * 13 : 0), y = 213 + 11 * smooth(230, 150, x) * smooth(20, 120, x) + 5 * Math.sin(x / 34) + (i ? 2.2 * sine(t, 14, i * 0.21) : 0);
     if (x < -20 || x > 520) continue;
     if (!i) c.sprite(x - 8, y - 6, MAMA, { t: P.peach[2], b: P.butter[3], h: P.butter[5], c: P.butter[4], f: P.peach[3], g: P.peach[4], e: P.ink, p: P.blush, k: P.ink });
@@ -878,24 +887,24 @@ function jellyNook(c, mode, t) {
     if (Math.abs(Math.sin(u + Math.sin(w)) + Math.sin(w * 0.8 - u * 0.4)) < 0.1) c.set(x, y, P.light, dark ? 0.22 : 0.5);
   }
 
-  // The hermit crab promenades from one garden to the other; its neighbours react.
-  const walk = clamp((t - 0.04) / 0.92), cx = lerp(396, 92, walk), out = t > 0.04 && t < 0.96;
+  // The hermit crab digs itself out, promenades from one garden to the other and digs in again; its neighbours react.
+  const out = visit(t, 0.03, 0.97, 0.06), cx = lerp(386, 102, clamp((t - 0.09) / 0.82));
   // Garden eels dance to the jellies' beat and shrink back as the crab goes by.
   for (let i = 0; i < 9; i++) {
-    const x = [154, 164, 175, 186, 198, 312, 323, 335, 346][i], y = SHORE(x) + 6 + (i % 3) * 2, near = out ? smooth(58, 20, Math.abs(x - cx)) : 0;
-    const h = (18 + 9 * hash(i, 1, 231)) * (1 - 0.86 * near), sway = 4.5 * sine(t, 9, i * 0.07) + 2 * sine(t, 4, i * 0.12);
+    const x = [154, 164, 175, 186, 198, 312, 323, 335, 346][i], y = SHORE(x) + 6 + (i % 3) * 2, near = out * smooth(58, 20, Math.abs(x - cx));
+    const h = (18 + 9 * hash(i, 1, 231)) * (1 - 0.86 * near), sway = 4.5 * sine(t, 7, i * 0.07) + 2 * sine(t, 4, i * 0.12);
     for (let k = -3; k <= 3; k++) c.set(x + k, y + 1, P.shade, 0.5 - Math.abs(k) * 0.1);
     ribbon(c, (u) => [x + sway * u * u, y - h * u], () => 1, Math.ceil(h * 1.6), (u, v) => (phase(u * h / 6) < 0.42 ? P.peach[v < 0 ? 3 : 2] : P.butter[v < 0 ? 5 : 4]));
     const hx = x + sway, hy = y - h, d = sway > 0 ? 1 : -1;
     c.rect(hx - 1, hy - 2, 4, 3, P.butter[5]); c.rect(hx + (d > 0 ? 2 : -2), hy - 1, 2, 2, P.butter[4]); c.set(hx + (d > 0 ? 1 : 0), hy - 1, P.ink);
   }
-  if (out) {
-    const y = SHORE(cx) + 21 + 2 * Math.sin(cx / 21);
-    for (let i = -11; i <= 13; i++) c.set(cx - i, y, P.shade, 0.4);
-    hermit(c, P, cx, y, t, -1);
+  if (out > 0) {
+    const y = Math.round(SHORE(cx) + 21 + 2 * Math.sin(cx / 21));
+    for (let i = -11; i <= 13; i++) c.set(cx - i, y, P.shade, 0.4 * out);
+    hermit(guard(c, (x, j, q, a) => { if (Math.round(j) < y) c.set(x, j, q, a); }), P, cx, y + Math.round(24 * (1 - out)), t, -1);
   }
   for (const [x, y, i] of [[92, 268, 0], [101, 268, 1], [114, 273, 2], [122, 273, 3], [409, 266, 4], [419, 266, 5], [438, 274, 6], [447, 274, 7]]) {
-    const near = out ? smooth(70, 42, Math.abs(x - cx)) : 0;
+    const near = out * smooth(70, 42, Math.abs(x - cx));
     worm(c, x, y, Math.round((7 + (i % 3)) * (1 - near) * (0.86 + 0.14 * sine(t, 5, i * 0.17))), [P.mint, P.pink, P.butter, P.lilac][i % 4]);
   }
 
@@ -918,7 +927,7 @@ function jellyNook(c, mode, t) {
     // Three pairs; each pair turns around its own rising centre.
     const age = phase(t - t0 - (i >> 1) * 0.034) / 0.26;
     if (age >= 1) continue;
-    const spin = TAU * (age * 2.5 + (i & 1) / 2 + (i >> 1) * 0.15), grow = 8 + 6 * age;
+    const spin = TAU * (age * 1.5 + (i & 1) / 2 + (i >> 1) * 0.15), grow = 8 + 6 * age;
     heart(x0 - age * 14 + 9 * Math.sin(age * 5 + i) + Math.cos(spin) * grow, y0 - 4 - age * 66 + Math.sin(spin) * 5, !(i & 1), smooth(0, 0.12, age) * smooth(1, 0.72, age));
   }
   for (let i = 0; i < 3; i++) { const age = phase(t, 3, i / 3 * 0.12) / 0.5; if (age < 1) heart(wx + 5 * Math.sin(age * 9 + i * 2), wy - 14 - age * 26, false, smooth(0, 0.15, age) * smooth(1, 0.6, age) * (i ? 0.75 : 1)); }
@@ -1072,7 +1081,7 @@ function seaPen(c, x, y, h, r, t, s, tip) {
   }
 }
 function nautilus(c, P, x, y, t, s, dir) {
-  const puff = phase(t, 5, s), r = P.shell;
+  const puff = 0.5 + 0.5 * sine(t, 5, s), r = P.shell;
   for (let k = 0; k < 8; k++) ribbon(c, (u) => [x + dir * (8 + u * (9 - puff * 3)), y + 3 + (k - 3.5) * (0.7 + u * 0.9) + Math.sin(u * 4 + k + TAU * 5 * t) * u], () => 0, 14, () => P.gold[k & 1 ? 4 : 3]);
   ball(c, x, y, 11, 10, r, { lift: 0.12, tex: (px, py) => {
     const u = dir * (px - x) - 1, v = py - y - 1, d = Math.hypot(u, v), a = Math.atan2(v, u);
@@ -1084,7 +1093,7 @@ function nautilus(c, P, x, y, t, s, dir) {
 }
 function oarfish(c, P, path, head, t, dark) {
   const S = P.silver, len = 0.27;
-  const at = (u) => { const s = head - u * len, [x, y] = path(s), [x2, y2] = path(s + 0.004), d = Math.hypot(x2 - x, y2 - y) || 1, k = 3.4 * Math.sin(u * 17 + TAU * 9 * t) * smooth(0.02, 0.4, u); return [x + (y2 - y) / d * k, y - (x2 - x) / d * k]; };
+  const at = (u) => { const s = head - u * len, [x, y] = path(s), [x2, y2] = path(s + 0.004), d = Math.hypot(x2 - x, y2 - y) || 1, k = 3.4 * Math.sin(u * 17 - TAU * 9 * t) * smooth(0.02, 0.4, u); return [x + (y2 - y) / d * k, y - (x2 - x) / d * k]; };
   // The crest runs the whole back and ripples; the first rays stand up as a crown.
   for (let i = 0; i < 230; i++) {
     const u = i / 230, [x, y] = at(u), [x2, y2] = at(u + 0.006), d = Math.hypot(x2 - x, y2 - y) || 1, nx = (y2 - y) / d, ny = -(x2 - x) / d;
@@ -1120,22 +1129,23 @@ function pearlAbyss(c, mode, t) {
   }
   const b = behind(c, dark ? (r, g) => r <= g + 5 && r < 200 : (r, g, l) => r <= g + 5 && l <= g + 14 && l < 248);
 
-  // Lamplighter fish stream from tower to tower, one long ribbon of small lights.
+  // Lamplighter fish stream from tower to tower, one long ribbon of small lights. The second half of the
+  // ribbon repeats the first, so the loop closes when every fish has swum half the way.
   const river = cached("abyss-river", () => spline([[470, 214], [420, 178], [372, 120], [306, 96], [228, 84], [150, 96], [100, 150], [96, 206], [40, 226]]));
   for (let i = 0; i < 64; i++) {
-    const s = phase(t + hash(i, 1, 331)) * 1.06 - 0.03, [x, y] = river(s), [x2, y2] = river(s + 0.01), k = (hash(i, 2, 331) - 0.5) * 26 * (0.5 + Math.sin(s * Math.PI)) + 2 * sine(t, 7, hash(i, 3, 331));
+    const j = i & 31, s = phase((t + (i >> 5) + hash(j, 1, 331)) / 2) * 1.06 - 0.03, [x, y] = river(s), [x2, y2] = river(s + 0.01), k = (hash(j, 2, 331) - 0.5) * 26 * (0.5 + Math.sin(s * Math.PI)) + 2 * sine(t, 7, hash(j, 3, 331));
     const d = Math.hypot(x2 - x, y2 - y) || 1, ux = (x2 - x) / d, uy = (y2 - y) / d, px = x - uy * k, py = y + ux * k, a = smooth(-0.03, 0.05, s) * smooth(1.03, 0.94, s);
-    const big = i % 3 ? 1 : 1.6;
+    const big = j % 3 ? 1 : 1.6;
     for (let q = -3; q <= 2; q++) b.set(px + ux * q * big, py + uy * q * big, P.fish[q < -1 ? 0 : 1], a);
     b.set(px - ux * 3 * big, py - uy * 3 * big - 1, P.fish[0], a); b.set(px - ux * 3 * big, py - uy * 3 * big + 1, P.fish[0], a);
     b.set(px, py - 1, P.fish[1], a); if (big > 1) b.set(px + ux, py - 1, P.fish[1], a);
     b.set(px + ux * 2 * big, py + uy * 2 * big, dark ? P.spark : P.fish[2], a);
-    if (dark && big > 1) b.set(px, py, P.spark, a * (0.6 + 0.4 * sine(t, 8, i * 0.13)));
+    if (dark && big > 1) b.set(px, py, P.spark, a * (0.6 + 0.4 * sine(t, 8, j * 0.13)));
   }
 
   // A silver oarfish rises from behind the ridge, slips behind the jelly chain and climbs to the light.
   const path = cached("abyss-path", () => spline([[470, 300], [420, 262], [360, 226], [292, 214], [222, 222], [160, 196], [118, 146], [106, 84], [138, 26], [150, -40]]));
-  const head = phase(t - 0.12) / 0.7 * 1.34 - 0.03;
+  const head = phase(t - 0.03) / 0.94 * 1.34 - 0.03;
   if (head < 1.31) oarfish(behind(b, (r, g, l, x, y) => y < RIDGE(x)), P, path, head, t, dark);
 
   // Two nautiluses jet about in the calm water beside the chain.
@@ -1458,7 +1468,7 @@ function cloudwake(c, mode, t) {
 
   // Terns wheel around the tower, passing behind it on the far side.
   for (let i = 0; i < 15; i++) {
-    const a = TAU * (2 * t + i * 0.021 + (i % 3) * 0.33), z = Math.sin(a), x = 424 + Math.cos(a) * (62 + 14 * hash(i, 1, 431)), y = 118 + z * 15 + (hash(i, 2, 431) - 0.5) * 24 + 4 * sine(t, 3, i * 0.2);
+    const a = TAU * (t + i * 0.021 + (i % 3) * 0.33), z = Math.sin(a), x = 424 + Math.cos(a) * (62 + 14 * hash(i, 1, 431)), y = 118 + z * 15 + (hash(i, 2, 431) - 0.5) * 24 + 4 * sine(t, 3, i * 0.2);
     if (z < 0 && x > 410 && x < 444) continue;
     const f = Math.round(sine(t, 34 + (i % 3) * 2, hash(i, 3, 431)) * 1.4 * (0.6 + 0.4 * sine(t, 5, i * 0.3))), col = P.bird[z < -0.2 ? 1 : 0], n = z > 0.1 ? 3 : 2;
     for (let k = 1; k <= n; k++) { c.set(x - k, y - f * k * 0.6, col); c.set(x + k, y - f * k * 0.6, k === n ? P.bird[2] : col); }
@@ -1475,7 +1485,7 @@ function cloudwake(c, mode, t) {
   // She breathes out: sun-lit vapour by day, stardust by night.
   const [nose, , back] = swim(t);
   for (let i = 0; i < 170; i++) {
-    const age = phase(t - 0.47 - hash(i, 1, 441) * 0.07) / 0.09;
+    const age = phase(t - 0.47 - hash(i, 1, 441) * 0.07) / 0.13;
     if (age >= 1) continue;
     const spread = (hash(i, 2, 441) - 0.5) * 2, up = (30 + 14 * hash(i, 3, 441)) * Math.sin(Math.min(1, age * 1.5) * Math.PI / 2) - 26 * Math.max(0, age - 0.45) ** 2 * 3;
     const x = nose - 60 + spread * (2.5 + 24 * age * age) - 16 * age * age, y = back - 1 - up * (1 - 0.3 * Math.abs(spread));
@@ -1484,12 +1494,12 @@ function cloudwake(c, mode, t) {
   }
 
   // Her calf leaps through the cloud tops, twice per loop, and throws up spray.
-  const sea = (x) => 238 + 3 * Math.sin(x / 9) + 2 * Math.sin(x / 4);
+  const sea = (x) => 238 + 3 * Math.sin(x / 9) + 2 * Math.sin(x / 4), leap = 0.21;
   for (const [t0, x0, span, high] of [[0.1, 52, 128, 48], [0.62, 150, 136, 40]]) {
-    const tau = phase(t - t0 + 0.05) / 0.16 * 1.9 - 0.45;
+    const tau = phase(t - t0 + 0.05) / leap * 1.9 - 0.45;
     if (tau < 1.5) calf(guard(c, (x, y, q, a) => { if (y < sea(x)) c.set(x, y, q, a); }), P, (u) => { const s = tau - u * 0.5; return [x0 + span * s, 246 - 4 * high * s * (1 - s)]; }, t);
     for (const [when, x] of [[0, x0 + 6], [1, x0 + span - 4]]) { // a low roll of cloud closes over the gap
-      const age = phase(t - t0 + 0.05 - (when * 0.95 + 0.33) / 1.9 * 0.16) / 0.15;
+      const age = phase(t - t0 + 0.05 - (when * 0.95 + 0.33) / 1.9 * leap) / 0.18;
       const k = smooth(0, 0.14, age) * smooth(1, 0.5, age);
       if (age < 1) for (let i = -38; i <= 38; i++) {
         const env = Math.sqrt(1 - (i / 38.5) ** 2), top = 246 - 11 * env * k * (0.62 + 0.38 * Math.abs(Math.sin((x + i) / 6.3 + when)));
@@ -1497,7 +1507,7 @@ function cloudwake(c, mode, t) {
       }
     }
     for (const [when, x] of [[0, x0 + 6], [1, x0 + span - 4]]) for (let i = 0; i < 13; i++) {
-      const age = phase(t - t0 + 0.05 - (when * 0.95 + 0.42) / 1.9 * 0.16 - hash(i, 1, 451) * 0.012) / 0.13;
+      const age = phase(t - t0 + 0.05 - (when * 0.95 + 0.42) / 1.9 * leap - hash(i, 1, 451) * 0.012) / 0.16;
       if (age >= 1) continue;
       const a = Math.PI * (0.08 + 0.84 * hash(i, 2, 451)), v = 12 + 24 * hash(i, 3, 451);
       puff(c, x + Math.cos(a) * v * Math.sqrt(age) * 1.3, 242 - Math.sin(a) * v * Math.sin(Math.PI * Math.min(1, age * 0.8 + 0.12)), 2.5 + 5 * hash(i, 4, 451) * (0.6 + age * 0.6), P, smooth(0, 0.08, age) * smooth(1, 0.35, age));
@@ -1505,16 +1515,16 @@ function cloudwake(c, mode, t) {
   }
   // Winged fish skip ahead of the calf from crest to crest.
   for (let i = 0; i < 9; i++) for (let k = 0; k < 4; k++) {
-    const go = [0.12, 0.44, 0.8][i % 3] + hash(i, 1, 461) * 0.035 + k * 0.045, q = phase(t - go) / 0.045, row = (i / 3) | 0, x0 = [172, 26, 60][i % 3] + row * 21 + hash(i, 2, 461) * 9 + k * 44, floor = [236, 226, 246][i % 3] + ((row * 2) % 3) * 8 + hash(i, 3, 461) * 3;
+    const go = [0.12, 0.44, 0.8][i % 3] + hash(i, 1, 461) * 0.035 + k * 0.06, q = phase(t - go) / 0.06, row = (i / 3) | 0, x0 = [172, 26, 60][i % 3] + row * 21 + hash(i, 2, 461) * 9 + k * 44, floor = [236, 226, 246][i % 3] + ((row * 2) % 3) * 8 + hash(i, 3, 461) * 3;
     if (q < 1) {
       const y = floor - 17 * Math.sin(Math.PI * q);
-      c.sprite(x0 + 44 * q - 7, y - 3, FLYER[phase(t, 96, i * 0.3) < 0.5 ? 0 : 1], { a: P.teal[2], b: P.teal[3], c: P.belly[3], t: P.gold[2], w: P.spark, W: P.teal[4], e: P.ink });
+      c.sprite(x0 + 44 * q - 7, y - 3, FLYER[phase(t, 72, i * 0.3) < 0.5 ? 0 : 1], { a: P.teal[2], b: P.teal[3], c: P.belly[3], t: P.gold[2], w: P.spark, W: P.teal[4], e: P.ink }, false, smooth(0, 0.15, q) * smooth(1, 0.85, q));
     }
   }
 
   // Waterfalls pour off the island and break into mist.
   for (const [x, y0, y1, w] of [[369, 188, 238, 2.4], [478, 213, 243, 1.8]]) {
-    for (let y = y0; y < y1; y++) { const u = (y - y0) / (y1 - y0), half = w * (0.8 + u * 0.9); for (let i = -Math.round(half); i <= half; i++) c.set(x + i, y, P.water[clamp(Math.floor(phase(y / 11 - 24 * t + hash(i, 1, 471)) * 2.4 + 0.6 + (i < 0 ? 0.6 : 0)), 0, 3)], 0.92); }
+    for (let y = y0; y < y1; y++) { const u = (y - y0) / (y1 - y0), half = w * (0.8 + u * 0.9); for (let i = -Math.round(half); i <= half; i++) c.set(x + i, y, P.water[clamp(Math.floor(phase(y / 11 - 160 * t + hash(i, 1, 471)) * 2.4 + 0.6 + (i < 0 ? 0.6 : 0)), 0, 3)], 0.92); }
     if (!dark && w > 2) for (let k = 0; k < 40; k++) { const a = Math.PI * (0.06 + k / 39 * 0.62); for (let b = 0; b < 4; b++) c.set(x + 4 + Math.cos(a) * (20 + b), y1 + 2 - Math.sin(a) * (20 + b), [0xb48ce0, 0x7fd0c8, 0xf6dc7c, 0xf27c78][b], 0.5); }
     for (let i = 0; i < 9; i++) { const life = phase(t, 6, i / 9); vapour(c, x + (hash(i, 1, 473) - 0.5) * 14 * (0.5 + life), y1 + 3 - life * 13, 2 + 3 * life * w / 2, P, smooth(0, 0.15, life) * smooth(1, 0.4, life)); }
   }
@@ -1535,9 +1545,9 @@ function cloudwake(c, mode, t) {
       }
     for (let x = 0; x < 512; x++) for (let y = 286; y < 288; y++) if (l.get(x, y) === KEY) l.set(x, y, tone[0]);
   })));
-  // Long wisps slide over the near cloud bank.
+  // Long wisps form and thin out over the near cloud bank.
   for (let k = 0; k < 6; k++) {
-    const x = phase(t + hash(k, 1, 481)) * (W + 180) - 90, y = 204 + k * 13, len = 44 + 34 * hash(k, 2, 481);
+    const [shift, size] = wisp(t, k / 6, 40), x = phase(k * 0.382 + 0.2) * W + shift, y = 204 + k * 13, len = (44 + 34 * hash(k, 2, 481)) * size;
     for (let i = -len; i <= len; i++) for (let j = -2; j <= 2; j++) if (Math.abs(j) < 2.4 * (1 - (i / len) ** 2) * (0.35 + noise((i + 99) / 13, k + j * 0.5, 483))) c.set(x + i, y + j + Math.round(2 * Math.sin((i + x) / 29)), P.mist, 0.24);
   }
 }
@@ -1870,7 +1880,7 @@ function dragonPass(c, mode, t) {
 
   // Slow bands of mist thread the peaks.
   for (let k = 0; k < 5; k++) {
-    const x = phase(t + hash(k, 1, 531)) * (W + 240) - 120, y = 142 + k * 14, len = 58 + 40 * hash(k, 2, 531);
+    const [shift, size] = wisp(t, k * 0.4 + 0.1, 40), x = 145 + phase(k * 0.382) * 230 + shift, y = 142 + k * 14, len = (58 + 40 * hash(k, 2, 531)) * size;
     for (let i = -len; i <= len; i++) for (let j = -3; j <= 3; j++) {
       const m = (1 - (i / len) ** 2) * (0.4 + noise((i + 120) / 16, k + j * 0.4, 532));
       if (Math.abs(j) < 3.2 * m && x + i > 118 && x + i < 400) far.set(x + i, y + j, P.cloud[dark ? 2 : 4], 0.3);
@@ -1898,13 +1908,13 @@ function dragonPass(c, mode, t) {
   // Cranes cross below the far dragon and slip behind the balcony house.
   const open = guard(c, (x, y, q, a) => { if (x < 374 || x > 418 || y < 150) sea.set(x, y, q, a); });
   for (let i = 0; i < 7; i++) {
-    const rank = (i + 1) >> 1, side = i & 1 ? 1 : -1, trip = phase(t - 0.3) / 0.42, x = lerp(-20, 640, trip) - rank * 25, y = 178 + side * rank * 7 - 14 * Math.sin(trip * Math.PI) + 2.4 * sine(t, 6, rank * 0.13);
-    if (trip < 1 && x > -18 && x < W + 18) crane(open, P, x, y, TAU * phase(t * 26 - rank * 0.12), dark);
+    const rank = (i + 1) >> 1, side = i & 1 ? 1 : -1, trip = phase(t - 0.235) / 0.72, x = lerp(-20, 612, trip) - rank * 25, y = 178 + side * rank * 7 - 14 * Math.sin(trip * Math.PI) + 2.4 * sine(t, 6, rank * 0.13);
+    if (trip < 1 && x > -18 && x < W + 18) crane(open, P, x, y, TAU * phase(t * 36 - rank * 0.12), dark);
   }
 
   // Waterfalls: the old thread becomes a real fall, and a second one leaves the right cliff in two steps.
   const fall = (x, y0, y1, w, s) => {
-    for (let y = y0; y < y1; y++) { const u = (y - y0) / (y1 - y0), half = w * (0.7 + 0.5 * u) + 0.4 * Math.sin(y / 3); for (let i = -Math.round(half); i <= half; i++) c.set(x + i, y, P.water[clamp(Math.floor(phase(y / 13 - 24 * t + hash(i, s, 551)) * 2.6 + (i < 0 ? 0.8 : 0.1)), 0, 3)], Math.abs(i) >= half - 0.6 ? 0.7 : 1); }
+    for (let y = y0; y < y1; y++) { const u = (y - y0) / (y1 - y0), half = w * (0.7 + 0.5 * u) + 0.4 * Math.sin(y / 3); for (let i = -Math.round(half); i <= half; i++) c.set(x + i, y, P.water[clamp(Math.floor(phase(y / 13 - 140 * t + hash(i, s, 551)) * 2.6 + (i < 0 ? 0.8 : 0.1)), 0, 3)], Math.abs(i) >= half - 0.6 ? 0.7 : 1); }
     for (let i = 0; i < 9; i++) { const life = phase(t, 6, i / 9); vapour(c, x + (hash(i, s, 553) - 0.5) * 6 * w * (0.4 + life), y1 + 1 - life * 12, 1.6 + 3 * life, P, smooth(0, 0.12, life) * smooth(1, 0.35, life) * 0.9); }
   };
   fall(110, 173, 226, 3, 1); fall(462, 152, 186, 2.4, 2); fall(458, 190, 224, 3.4, 3);
@@ -1914,16 +1924,19 @@ function dragonPass(c, mode, t) {
     c.rect(x, y, 2, 4, P.koi[2]); c.set(x, y, P.koi[4]); c.set(x + tail, y + 4, P.koi[3]); c.set(x + 1 - tail, y + 5, P.koi[3]);
   }
 
-  // The cloud ferry works its way across.
-  const bx = 566 - 640 * phase(t - 0.72), by = 246 + 1.6 * Math.sin(bx / 23) + 0.8 * sine(t, 6);
-  sampan(sea, P, Math.round(bx), Math.round(by), t, dark);
+  // The cloud ferry comes in from the right and the mist swallows it off the left cliff.
+  const ferry = phase(t + 0.453), bx = Math.round(550 - 360 * ferry), by = Math.round(246 + 1.6 * Math.sin(bx / 23) + 0.8 * sine(t, 6));
+  const mist = smooth(0.84, 1, ferry), bare = [];
+  if (mist) for (let y = by - 36; y < by + 14; y++) for (let x = bx - 50; x < bx + 50; x++) bare.push(x, y, c.get(x, y));
+  sampan(sea, P, bx, by, t, dark);
+  for (let i = 0; i < bare.length; i += 3) c.set(bare[i], bare[i + 1], bare[i + 2], mist);
 
   // Koi of the Dragon Gate: each leap in the run is higher, and the golden one goes just before the dragon returns.
-  for (const [t0, x0, span, high, kind] of [[0.655, 138, 66, 46, 0], [0.695, 186, 76, 64, 1], [0.745, 276, 98, 92, 2], [0.09, 238, -78, 44, 1], [0.43, 232, 84, 50, 0]]) {
-    const long = 0.075 + high * 0.0004, tau = phase(t - t0) / long * 1.7 - 0.35, line = (x) => 241 + 2 * Math.sin(x / 7);
+  for (const [t0, x0, span, high, kind] of [[0.655, 138, 66, 46, 0], [0.695, 186, 76, 64, 1], [0.745, 276, 98, 92, 2], [0.09, 238, -78, 44, 1], [0.43, 296, 84, 50, 0]]) {
+    const long = 0.094 + high * 0.0005, tau = phase(t - t0) / long * 1.7 - 0.35, line = (x) => 241 + 2 * Math.sin(x / 7);
     const at = (u) => { const s = tau - u * (0.42 - high * 0.0018); return [x0 + span * s, 244 - 4 * high * s * (1 - s)]; };
     for (const [when, x] of [[0, x0], [1, x0 + span]]) { // rings open in the cloud
-      const age = phase(t - t0 - (when + 0.33) / 1.7 * long) / 0.07;
+      const age = phase(t - t0 - (when + 0.33) / 1.7 * long) / 0.09;
       if (age < 1) for (let k = 0; k < 90; k++) { const a = k / 90 * TAU; for (const q of [1, 0.55]) sea.set(x + Math.cos(a) * 24 * age * q, 246 + Math.sin(a) * 5 * age * q, P.cloud[dark ? 3 : 0], (1 - age) * 0.8); }
       if (age < 1) for (let i = 0; i < 12; i++) { const a = Math.PI * (0.12 + 0.76 * hash(i, kind, 561)); vapour(sea, x + Math.cos(a) * 20 * Math.sqrt(age), 243 - Math.sin(a) * 20 * hash(i, 2, 561) * Math.sin(Math.PI * Math.min(1, age + 0.1)), 1.5 + 2.4 * hash(i, 3, 561), P, smooth(1, 0.3, age)); }
     }

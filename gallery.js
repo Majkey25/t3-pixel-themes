@@ -28,28 +28,28 @@ const scenes = [
   [
     "van-gogh-starry-night",
     "The Starry Night",
-    "The currents above Saint-Rémy curl around the stars. A tall cypress stands between the sky and the lights of the village.",
+    "The sky turns slowly above Saint-Rémy. Watch the windows go out while a shepherd leads the flock home by lantern.",
     "#ffce59",
     "Stars",
   ],
   [
     "van-gogh-cafe-terrace",
     "Café Terrace at Night",
-    "Moths circle the café lamp. Watch a black cat stop on the cobbles and look up. In the morning, swallows cross the square.",
+    "A waiter serves the gaslit terrace while a black cat waits by a table. In the morning a flower cart opens on the square.",
     "#81caff",
     "Café",
   ],
   [
     "van-gogh-sunflowers",
     "Sunflowers",
-    "Two bees visit the nodding flowers, trailing pollen. Switch to candlelight to find a moth against a Prussian-blue wall.",
+    "The vase stands in Vincent’s studio, with the canvas in progress beside it. Watch the cat on the sill and the bee by day.",
     "#ffb858",
     "Flowers",
   ],
   [
     "van-gogh-wheat-field",
     "Wheat Field with Cypresses",
-    "Three gusts bend the wheat as the clouds roll over the Alpilles. Watch for white butterflies by day and fireflies at dusk.",
+    "Gusts roll through the wheat below the Alpilles. Find the painter at his easel by day and the barn owl at night.",
     "#85d6ae",
     "Wheat",
   ],
@@ -349,11 +349,6 @@ function show(index, appearance, write = true) {
   mode = appearance;
   const active = scenes[selected];
   if (write) permalink();
-  $("#poster").onload = ({ target }) => {
-    if (active.painting && active === scenes[selected]) {
-      player.style.setProperty("--painting-aspect", target.naturalWidth / target.naturalHeight);
-    }
-  };
   $("#poster").src = poster(active);
   $("#poster").alt = active.name + ", " + mode + (active.terminal ? " T3 Code preview" : " wallpaper");
   $(".feature").classList.toggle("terminal", active.terminal);
@@ -375,6 +370,7 @@ function show(index, appearance, write = true) {
   $("#description").textContent = active.description;
   $("#counter").textContent = String(cards.indexOf(active.card) + 1).padStart(2, "0") + " / " + cards.length;
   $("#single").href = "downloads/" + active.id + ".zip";
+  $("#lite").href = "downloads/" + active.id + "-lite.zip";
   document
     .querySelectorAll("[data-mode]")
     .forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === mode));
@@ -396,7 +392,6 @@ for (const card of cards) {
   const button = document.createElement("button");
   button.className = "tile";
   if (scenes[card.index].terminal) button.classList.add("terminal");
-  if (scenes[card.index].painting) button.classList.add("painting");
   const image = new Image(384, 216);
   image.alt = "";
   image.loading = "lazy";

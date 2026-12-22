@@ -1,33 +1,37 @@
-"""Van Gogh paintings and T3 Code palettes in two lights."""
+"""Van Gogh scenes in pixel art and their T3 Code palettes in two lights."""
 from pathlib import Path
 from scene import scene_css
 
 ROOT = Path(__file__).resolve().parent / "van-gogh"
 PAINTINGS = {
-    # Title, vertical and horizontal focus, and the pigment choices for each mode.
+    # Title, vertical focus, horizontal focus on phones and desktops, and the pigments for each mode.
     "starry-night": (
-        "The Starry Night", 20, .56,
+        "The Starry Night", 35, (.18, .62),
         ("#f0f3f7", "#172954", "#244f8a", "#5981ce"),
         ("#0b1533", "#f0f2fd", "#ffce59", "#5476d6"),
-        "Follow the currents above Saint-Rémy from pale morning to a sky of gold stars. A cypress watches over the village.",
+        "Brush dashes stream through a slowly turning sky above Saint-Rémy. Windows go out one by one while a shepherd "
+        "leads the flock home by lantern. By day, swallows ride the swirl over ripe wheat.",
     ),
     "cafe-terrace": (
-        "Café Terrace at Night", 42, .52,
+        "Café Terrace at Night", 40, (.12, .45),
         ("#fff3d4", "#30283b", "#714206", "#e7a12d"),
         ("#0a1430", "#fff4d8", "#81caff", "#4875ba"),
-        "Follow the black cat across the gaslit cobbles in Arles. In the morning, watch pigeons and swallows take its place.",
+        "The gaslit terrace glows on the Place du Forum in Arles while a waiter serves under flower-like stars. By day the "
+        "same square wakes up with a flower cart, pigeons and a shopkeeper sweeping his step.",
     ),
     "sunflowers": (
-        "Sunflowers", 34, .50,
+        "Sunflowers", 55, (.03, .5),
         ("#fcf2d3", "#2f331f", "#695006", "#c09304"),
         ("#061a3a", "#fff4cd", "#ffb858", "#b99239"),
-        "Two bees carry pollen between the nodding flowers. In candlelight, a moth drifts above the ochre vase and the blue wall.",
+        "A bee visits the sunflowers by the window in Vincent's studio in Arles. At night, an oil lamp "
+        "turns the yellow wall gold while the cat watches the stars.",
     ),
     "wheat-field": (
-        "Wheat Field with Cypresses", 65, .88,
+        "Wheat Field with Cypresses", 45, (.98, .72),
         ("#edf5e6", "#112d2b", "#155642", "#38887c"),
         ("#0c201f", "#f7f3d9", "#85d6ae", "#629b75"),
-        "Gusts pass through the wheat under rolling clouds. Swallows and white butterflies give way to fireflies in the afterglow.",
+        "Wind ripples the wheat below two cypresses. Clouds curl above the Alpilles as a painter works at his easel. "
+        "At night a barn owl flies over the field of fireflies.",
     ),
 }
 

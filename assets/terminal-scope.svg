@@ -3,7 +3,7 @@
   <linearGradient id="p" gradientUnits="userSpaceOnUse" x2="130" y2="0" spreadMethod="repeat">
     <stop stop-color="__HOT__" stop-opacity="0"/><stop offset=".45" stop-color="__HOT__" stop-opacity=".3"/>
     <stop offset=".96" stop-color="__HOT__"/><stop offset=".98" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    <animateTransform attributeName="gradientTransform" type="translate" to="130" dur="4s" repeatCount="indefinite"/>
+    <animateTransform attributeName="gradientTransform" type="translate" to="130" dur="6s" repeatCount="indefinite"/>
   </linearGradient>
   <!--/live-->
   <path id="w" d="M0 13h16l3-3 3 3h7l3 3 5-14 5 21 4-10h9q5-7 9 0h9q2-8 4 0t4 0 4 0 4 0 4 0h14l3-5 3 9 3-4h14"/><use href="#w" x="130"/><use href="#w" x="260"/><use href="#w" x="390"/>

@@ -13,6 +13,12 @@ For Van Gogh, choose The Starry Night, Café Terrace at Night, Sunflowers or Whe
 
 The full download uses 32 theme slots. If you have other themes in the directory, keep your favorites and install only the new pairs you want. T3 Code reads up to 32 files and 2 MiB of JSON from this directory. The background files have a separate limit.
 
+On a slower PC, use the [Lite collection](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-lite.zip) or the Lite link next to a theme in the gallery. It includes the original 18 landscape animations and four Fallout Terminal colors. Matrix Afterimage, Pixel Quest, Lighthouse Cove and Van Gogh use still backgrounds in Lite. You can also download the [original 24 themes with their original timing](https://github.com/Majkey25/t3-pixel-themes/releases/download/v2026.12.21/pixel-horizons.zip).
+
+Lite uses the same names as the full collection. To switch versions, move the matching JSON and WebP files to a backup folder outside the themes directory. Then copy in the files from the version you want. Keep only the JSON for Lite versions of Lighthouse Cove and Van Gogh.
+
+Each complete collection fits the 2 MiB limit. Some Lite JSON files are larger because they contain the artwork. If you mix Full and Lite, any 30 themes from this release fit together. For 31 or 32, check that the combined size of all JSON files in the themes directory stays at or below 2,097,152 bytes. Move a theme and its matching WebP to your backup folder if necessary.
+
 For one card per series, use the [optional import pack](https://majkey25.github.io/t3-pixel-themes/downloads/theme-collections.zip) and its import guide instead. The imported versions use compact animations for Lighthouse Cove and Van Gogh and take priority over matching folder themes.
 
 Use a T3 Code client with support for theme CSS and companion background files. If an animated scene stays still, check that its WebP is present and that the system allows animation. With reduced motion enabled, the landscapes hold still and the Matrix rain stops.

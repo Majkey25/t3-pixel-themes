@@ -26,7 +26,7 @@ export function createSimulator(doc) {
       "Animation timing",
       "How do we keep the loop smooth?",
       "The last frame leads straight into the first. The clock keeps running when the scene repeats.",
-      "const phase = (seconds % 24) / 24;",
+      "const phase = (seconds % 36) / 36;",
     ],
     [
       "A quieter workspace",
@@ -58,7 +58,7 @@ export function createSimulator(doc) {
         <p>pixel-horizons</p><p>${icon("branch")} main</p><p>Sample data only. No account or model is connected.</p>
       </div>
     </div>
-    <div data-thread-terminal-drawer hidden><code>$ python3 build.py<br>Built 24 themes and 26 verified downloads.<br>$ ▋</code></div>`;
+    <div data-thread-terminal-drawer hidden><code>$ python3 build.py<br>Built 32 themes and 70 verified downloads.<br>$ ▋</code></div>`;
   app.prepend(side);
   pane.append(editor);
   const timeline = by("[role=log]");

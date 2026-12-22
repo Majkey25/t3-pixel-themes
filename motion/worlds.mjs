@@ -1,4 +1,4 @@
-// Hand-painted layers for five Pixel Horizons films: a 24 second story on top of each frame.
+// Hand-painted layers for five Pixel Horizons films: a 36 second story on top of each frame.
 //
 // Everything is a pure function of (slug, mode, t). Moving parts use whole cycles, wrapped events
 // or paths that start and end off screen, so t = 1 draws exactly what t = 0 draws. Scenery that
@@ -25,6 +25,11 @@ const track = (t, knots) => {
   for (let i = 1; i < knots.length; i++)
     if (t <= knots[i][0]) return lerp(knots[i - 1][1], knots[i][1], smooth(knots[i - 1][0], knots[i][0], t));
   return knots.at(-1)[1];
+};
+// A boat trip: sail out a..b, turn b..c, sail home c..d. Gives the way covered, the heading from 1 to -1, and the speed.
+const trip = (t, a, b, c, d) => {
+  const left = t < (b + c) / 2 ? clamp((b - t) / (b - a)) : clamp((t - c) / (d - c));
+  return [left > 0.35 ? (1 - left) / 0.825 : 1 - left * left / 0.5775, Math.cos(Math.PI * clamp((t - b) / (c - b))), Math.min(1, left / 0.35)];
 };
 const poly = (knots) => (x) => {
   if (x <= knots[0][0]) return knots[0][1];
@@ -86,6 +91,18 @@ function still(c, key, paint) {
   }
   for (let i = 0; i < list.length; i += 3) c.set(list[i], list[i + 1], list[i + 2]);
   return list.has;
+}
+
+// Paint a w x h craft on its own sheet and lay it down at x, y, foreshortened while it turns. face 1 keeps the
+// drawn heading, -1 mirrors it. A boat seen end-on is still as wide as its beam.
+function turned(c, x, y, w, h, face, paint) {
+  const l = canvas(new Uint8Array(w * h * 3), w, h), wide = Math.round(w * Math.max(0.3, Math.abs(face))), left = Math.round(x + (w - wide) / 2);
+  l.rect(0, 0, w, h, KEY);
+  paint(l);
+  for (let j = 0; j < h; j++) for (let i = 0; i < wide; i++) {
+    const s = Math.floor((i + 0.5) * w / wide), color = l.get(face < 0 ? w - 1 - s : s, j);
+    if (color !== KEY) c.set(left + i, y + j, color);
+  }
 }
 
 // ---- hand tools: drawn curves, brushed snow and crooked carpentry in place of ruled edges
@@ -611,24 +628,25 @@ function auroraActors(c, dark, t) {
   const ring = (x, y, r, a) => {
     for (let q = 0; q < TAU; q += 0.8 / (r + 1)) if (Math.sin(q * 3 + r) > -0.5) c.set(x + r * Math.cos(q), y + r * 0.26 * Math.sin(q), foam, a);
   };
-  // Fishing boat on its way home, right to left, once a loop.
+  // Fishing boat: out from behind the spruces, a slow turn beside the ice, and home the same way.
   {
-    const x = Math.round(404 - 460 * t), y = 163 + Math.round(0.6 * sine(t, 9));
+    const [go, face, way] = trip(t, 0.01, 0.47, 0.56, 0.99), x = Math.round(362 - 66 * go), y = 163 + Math.round(0.6 * sine(t, 9));
+    const mid = x + 13, astern = Math.sign(face), half = 10 * Math.max(0.3, Math.abs(face));
     const ink = { r: 0xc8443c, w: 0xf6efe4, s: 0xb9b7d0, g: 0x5c86a4, b: 0x3a3050, n: 0x5b4152, k: 0x1f2c52, y: 0xffe08a, o: 0xe88a35 };
-    c.sprite(x, y, BOAT, dark ? { ...tint(ink, night, 0.5), g: 0xffcd74, y: 0xfff2b8 } : ink);
-    for (let j = 0; j < 5; j++) for (let i = 3; i < 23; i++) if (hash(i >> 2, j, 33) > 0.3) c.set(x + i, y + 14 + j, dark ? 0x3a1f2a : 0x8b3a4a, 0.42 - j * 0.07);
-    if (dark) for (let j = 0; j < 9; j++) if (j % 3) c.rect(x + 10 + (j & 1), y + 15 + j, 3, 1, 0xffcd74, 0.6 - j * 0.05);
+    if (go) turned(c, x, y, 26, 14, face, (l) => l.sprite(0, 0, BOAT, dark ? { ...tint(ink, night, 0.5), g: 0xffcd74, y: 0xfff2b8 } : ink));
+    for (let j = 0; j < 5; j++) for (let i = 3; i < 23; i++) if (Math.abs(i - 13) <= half && hash(i >> 2, j, 33) > 0.3) c.set(x + i, y + 14 + j, dark ? 0x3a1f2a : 0x8b3a4a, 0.42 - j * 0.07);
+    if (dark) for (let j = 0; j < 9; j++) if (j % 3) c.rect(mid - 1 - Math.round(2 * face) + (j & 1), y + 15 + j, 3, 1, 0xffcd74, 0.6 - j * 0.05);
     for (let i = 0; i < 15; i++) {
       const w = i * 2.4, j = Math.floor(w * 0.16);
-      if (hash(i, Math.floor(t * 144) % 12, 34) > 0.2) { c.rect(x + 23 + w, y + 13 + j, 3, 1, foam, 0.75 - i * 0.045); c.rect(x + 20 + w, y + 12, 2, 1, foam, 0.5 - i * 0.03); }
+      if (hash(i, Math.floor(t * 72) % 12, 34) > 0.2) { c.rect(mid - 1 + astern * (11 + w), y + 13 + j, 3, 1, foam, way * (0.75 - i * 0.045)); c.rect(mid - 1 + astern * (8 + w), y + 12, 2, 1, foam, way * (0.5 - i * 0.03)); }
     }
-    c.rect(x + 1, y + 13, 3, 1, foam); c.rect(x - 1 + Math.floor(t * 96) % 2, y + 14, 4, 1, foam, 0.6);
+    c.rect(mid - 1 - astern * 11, y + 13, 3, 1, foam, way); c.rect(mid - 2 - astern * 12 + Math.floor(t * 48) % 2, y + 14, 4, 1, foam, 0.6 * way);
     // Gulls follow the catch.
-    for (let i = 0; i < 4; i++) bird(c, x + 24 + i * 6 + 3 * sine(t, 3 + i, i * 0.3), y - 3 - (i % 2) * 5 + 3 * sine(t, 4 + i, i * 0.4), Math.floor(t * 96 + i), dark ? 0x9cc3c9 : 0xfffaf0, phase(t, 6, i * 0.23) > 0.55);
+    for (let i = 0; i < 4; i++) bird(c, mid - 2 + face * (13 + i * 6) + 3 * sine(t, 3 + i, i * 0.3), y - 3 - (i % 2) * 5 + 3 * sine(t, 4 + i, i * 0.4), Math.floor(t * 144 + i), dark ? 0x9cc3c9 : 0xfffaf0, phase(t, 6, i * 0.23) > 0.55);
   }
   // A humpback rolls, lifts its fluke and is gone.
   {
-    const k = event(t, 0.12, 0.17), x = 226, y = 188;
+    const k = event(t, 0.12, 0.27), x = 226, y = 188;
     const skin = dark ? { k: 0x0d1c30, m: 0x3d6478, w: 0xb4dcd2 } : { k: 0x27315e, m: 0x4a5c92, w: 0xf9e2dc };
     if (k >= 0) {
       const back = Math.sin(Math.PI * clamp(k / 0.34)) * 5;
@@ -642,7 +660,7 @@ function auroraActors(c, dark, t) {
       const up = track(k, [[0.24, 0], [0.42, 11], [0.6, 11], [0.8, 0]]), n = Math.round(up);
       c.sprite(x - 1, y - n + 1, FLUKE.slice(0, n), skin);
       if (k > 0.36 && k < 0.78) for (let i = 0; i < 9; i++) {
-        const q = phase(k * 7 + hash(i, 3, 35));
+        const q = phase(k * 9 + hash(i, 3, 35));
         c.set(x + 1 + i * 2, y - n + 4 + q * (n - 2), foam, 0.8 * (1 - q));
       }
       if (k > 0.22) for (let i = 0; i < 3; i++) { const q = k - 0.22 - i * 0.12; if (q > 0) ring(x + 9, y + 1, 5 + 34 * q, 0.8 * (1 - k)); }
@@ -650,9 +668,9 @@ function auroraActors(c, dark, t) {
   }
   // Orca family, three fins in step.
   {
-    const k = event(t, 0.52, 0.36);
+    const k = event(t, 0.5, 0.44);
     if (k >= 0) [[0, 0, 7], [13, 5, 5], [22, -2, 4]].forEach(([dx, dy, tall], i) => {
-      const x = 300 - 126 * k + dx, y = 201 + dy, rise = Math.max(0, Math.sin(TAU * (k * 4 - i * 0.14))) * smooth(0, 0.06, k) * (1 - smooth(0.93, 1, k)), h = Math.round(tall * rise);
+      const x = 298 - 62 * k + dx, y = 201 + dy, rise = Math.max(0, Math.sin(TAU * (k * 3 - i * 0.14))) * smooth(0, 0.06, k) * (1 - smooth(0.93, 1, k)), h = Math.round(tall * rise);
       if (h < 1) return;
       const dark0 = dark ? 0x050a14 : 0x1a2148, dark1 = dark ? 0x1b3146 : 0x3b4a82;
       for (let j = 0; j < h; j++) c.rect(x + j * 0.35, y - 2 - j, Math.max(1, 3 - j * 0.45), 1, j === h - 1 ? dark1 : dark0);
@@ -675,7 +693,7 @@ function auroraActors(c, dark, t) {
     const x2 = Math.round(212 - 5 * sine(t, 1, 0.2)), y2 = 206;
     for (let i = 0; i < 17; i++) { c.set(x2 + i, y2 + (i < 2 || i > 14), ice[3]); c.set(x2 + i, y2 + 1 + (i < 2 || i > 14), ice[2]); if (i > 1 && i < 15) { c.set(x2 + i, y2 + 2, ice[1]); c.set(x2 + i, y2 + 3, ice[0]); } }
     // Two little auks: one hops to the other and back.
-    const hop = track(t, [[0.2, 0], [0.26, 5], [0.68, 5], [0.74, 0]]), air = (t > 0.2 && t < 0.26) || (t > 0.68 && t < 0.74) ? Math.floor(t * 192) & 1 : 0;
+    const hop = track(t, [[0.2, 0], [0.26, 5], [0.68, 5], [0.74, 0]]), air = (t > 0.2 && t < 0.26) || (t > 0.68 && t < 0.74) ? Math.floor(t * 120) & 1 : 0;
     for (const [ax, ay] of [[x2 + 3 + hop, y2 - 4 - air], [x2 + 12, y2 - 4]]) { c.rect(ax, ay, 2, 4, dark ? 0x35536e : 0x2a2f58); c.rect(ax, ay + 2, 1, 2, foam); c.set(ax - 1, ay, 0xe9a24c); }
   }
 }
@@ -708,7 +726,7 @@ function auroraNear(c, dark, t) {
   smoke(c, t, 47, 118, { n: 9, cycles: 4, rise: 30, drift: 20, size: 3.4, color: dark ? 0x7f9fb0 : 0xf6e9ee, alpha: dark ? 0.45 : 0.85 });
   // Someone boils coffee and watches the lights; the dog watches the water.
   {
-    const fx = 110, fy = 171, beat = Math.floor(t * 192) & 3;
+    const fx = 110, fy = 171, beat = Math.floor(t * 144) & 3;
     glow(c, fx + 3, fy + 5, dark ? 26 : 13, dark ? 12 : 6, 0xff9a3c, (dark ? 0.6 : 0.35) + (beat & 1) * 0.04);
     c.rect(94, 175, 13, 3, wood[1]); c.rect(94, 175, 13, 1, wood[2]); c.set(106, 176, wood[2]);
     const ink = { r: 0xd1453b, w: 0xfff3e2, s: 0xf0b98f, j: 0x2f7f86, y: 0xf0b13c, p: 0x3a3358, b: 0x2a2036, o: 0xf6efe4 };
@@ -759,7 +777,7 @@ function auroraHeavens(c, dark, t) {
   }
 }
 function auroraFlyers(c, dark, t) {
-  const k = event(t, 0.3, 0.5), color = dark ? 0xa9cdd4 : 0x3a3c70;
+  const k = event(t, 0.14, 0.8), color = dark ? 0xa9cdd4 : 0x3a3c70;
   if (k >= 0) for (let i = 0; i < 11; i++) {
     const side = i % 2 ? 1 : -1, row = (i + 1) >> 1;
     bird(c, -20 + 500 * k - row * 8, 104 - 34 * k + side * row * 3.4 + 1.5 * sine(t, 5, i * 0.17), Math.floor(t * 144 + row), color);
@@ -1259,9 +1277,9 @@ function christmas(c, dark, t) {
 
   // Letters to Santa: the mailbox gives a shake and the post flies itself.
   for (let i = 0; i < 2; i++) {
-    const k = event(t, 0.12 + i * 0.5, 0.3);
+    const k = event(t, 0.06 + i * 0.48, 0.44);
     if (k < 0) continue;
-    const e = smooth(0, 1, k), x = Math.round(76 + 190 * e * e + 26 * Math.sin(Math.PI * k)), y = Math.round(204 - 190 * Math.pow(e, 0.82) + 7 * Math.sin(k * 15)), flap = Math.floor(t * 144) % 3, a = 1 - smooth(0.86, 1, k);
+    const e = lerp(k, smooth(0, 1, k), 0.5), x = Math.round(76 + 190 * Math.pow(e, 1.5) + 26 * Math.sin(Math.PI * k)), y = Math.round(204 - 190 * Math.pow(e, 0.82) + 7 * Math.sin(k * 15)), flap = Math.floor(t * 144) % 3, a = 1 - smooth(0.86, 1, k);
     c.sprite(x - 4, y - 3, ["eeeeeeeee", "erpppppre", "eprpppppe", "eppprpppe", "eeeeeeeee"], { e: dark ? 0xcfd8f0 : 0xd9b99a, p: 0xfffaf0, r: 0xd13c3c }, false, a);
     const lift = [-4, 0, 3][flap];
     for (const s of [-1, 1]) for (let q = 0; q < 5; q++) c.rect(x + s * (4 + q), y - 1 + Math.round(lift * q / 5) - (lift < 0 ? 1 : 0), 1, 3 - (q >> 1), 0xffffff, a);
@@ -1272,7 +1290,7 @@ function christmas(c, dark, t) {
   {
     const cars = [[0xc93b40, 0], [0x2f7d56, 1], [0xe0a13c, 1], [0x3a6fa8, 1]];
     for (const [i, [color, wagon]] of cars.entries()) {
-      const a = TAU * phase(t, 3, 0.9) - i * 0.3, sn = Math.sin(a), x = Math.round(354 - 32 * Math.cos(a)), y = Math.round(211 + 11 * sn) - 6;
+      const a = TAU * phase(t, 2, 0.9) - i * 0.3, sn = Math.sin(a), x = Math.round(354 - 32 * Math.cos(a)), y = Math.round(211 + 11 * sn) - 6;
       if (sn < 0.02) continue;
       const near = dark ? 0.15 : 0, body = mix(color, night, near);
       if (wagon) {
@@ -1283,12 +1301,12 @@ function christmas(c, dark, t) {
         c.rect(x + 2, y - 2, 2, 3, 0x3a2a44); c.rect(x - 4, y + 3, 9, 1, 0xf5c752); c.set(x + 5, y + 4, 0x3a2a44); c.set(x + 5, y + 2, 0xfff2b0);
         if (dark) glow(c, x + 7, y + 4, 7, 4, 0xffd98a, 0.5);
       }
-      const spin = Math.floor(t * 288) & 1;
+      const spin = Math.floor(t * 144) & 1;
       c.set(x - 2, y + 6, spin ? 0x2a2036 : 0x6a5a6a); c.set(x + 2, y + 6, spin ? 0x6a5a6a : 0x2a2036); c.rect(x - 1, y + 6, 3, 1, 0x2a2036);
     }
     for (let i = 0; i < 7; i++) {
       // Puffs stay where the engine left them.
-      const slot = Math.floor(t * 72) - i, a = TAU * phase((slot + 0.5) / 72, 3, 0.9), k = (t * 72 - slot) / 7;
+      const slot = Math.floor(t * 72) - i, a = TAU * phase((slot + 0.5) / 72, 2, 0.9), k = (t * 72 - slot) / 7;
       if (Math.sin(a) > 0.3 && k < 1) c.disk(354 - 32 * Math.cos(a) + 3, 211 + 11 * Math.sin(a) - 10 - 7 * k, 0.8 + 1.6 * k, 0xffffff, 0.65 * (1 - k));
     }
   }
@@ -1325,7 +1343,7 @@ function christmas(c, dark, t) {
 
   // Snow angel in the making, and a pup that will not wait.
   {
-    const sw = 0.5 + 0.5 * sine(t, 10), ink = dim({ c: 0xe0a13c, p: 0x3a4a7a, s: 0xf6c8a4, h: 0x2f7f86, w: 0xfff8ee, k: 0x33263a }, 0.12);
+    const sw = 0.5 + 0.5 * sine(t, 8), ink = dim({ c: 0xe0a13c, p: 0x3a4a7a, s: 0xf6c8a4, h: 0x2f7f86, w: 0xfff8ee, k: 0x33263a }, 0.12);
     for (const s of [1, -1]) {
       const a = lerp(-0.7, 0.5, sw), b = lerp(0.12, 0.5, sw);
       for (let q = 0; q < 10; q++) { c.rect(341 + s * (3 + Math.cos(a) * q), 239 + Math.sin(a) * q, 2, 2, q > 7 ? ink.h : ink.c); }
@@ -1726,22 +1744,24 @@ function bookWindow(c, dark, t) {
       c.rect(x - 2 + (step === 1 ? -1 : 0), y + 9, 1, 5, 0x2a2036); c.rect(x + 1 + (step === 3 ? 1 : 0), y + 9, 1, 5, 0x2a2036);
     });
   });
-  // The evening boat slips along the near bank, behind the sash and the cat.
+  // The evening boat slips out along the near bank and turns for home behind the sash.
   behind(c, 30, 180, 430, 26, (v, x, y) => pane(x) || y > 203 || (x >= 312 && y >= BOOK_CAT(x)) || x < 105 || (x > 126 && x < 173 && y > 202), () => {
-    const x = Math.round(84 + 350 * phase(t, 1, 0.1)), y = 192 + Math.round(0.6 * sine(t, 8));
+    const [go, face, way] = trip(phase(t, 1, 0.145), 0, 0.45, 0.55, 1), x = Math.round(86 + 80 * go), y = 192 + Math.round(0.6 * sine(t, 8));
     const hull = dark ? 0x3a2648 : 0x7a3340, trim = dark ? 0xc9a76a : 0xf6dfa8;
-    c.rect(x - 17, y + 4, 34, 1, trim); for (let j = 0; j < 5; j++) c.rect(x - 16 + j, y + 5 + j, 33 - j * 1.6, 1, j > 2 ? mix(hull, 0, 0.3) : hull);
-    c.rect(x - 12, y - 1, 22, 5, dark ? 0x4a3658 : 0xd9b48a); c.rect(x - 13, y - 3, 24, 2, dark ? 0x2f6470 : 0x3f8a88);
-    for (let i = 0; i < 5; i++) { c.rect(x - 11 + i * 4, y, 3, 3, dark ? 0xffc864 : 0xfff0c0); if (i % 2) c.rect(x - 10 + i * 4, y + 1, 1, 2, 0x4a2c3c); }
-    c.line(x + 13, y - 6, x + 13, y + 3, 0x3a2430); c.rect(x + 12, y - 7, 3, 2, 0xffd98a); c.line(x - 15, y - 2, x - 15, y + 3, 0x3a2430); c.rect(x - 19, y - 2, 4, 2, 0xc93b40);
-    for (let i = 0; i < 9; i++) c.rect(x - 20 - i * 4, y + 8 + (i % 2), 3, 1, dark ? 0x9fb4e8 : 0xf0f6ea, 0.7 - i * 0.07);
-    if (dark) for (let i = 0; i < 5; i++) c.rect(x - 11 + i * 4 + (i % 2), y + 10, 2, 1, 0xffc864, 0.7);
+    turned(c, x - 19, y - 7, 38, 17, face, (l) => {
+      l.rect(2, 11, 34, 1, trim); for (let j = 0; j < 5; j++) l.rect(3 + j, 12 + j, 33 - j * 1.6, 1, j > 2 ? mix(hull, 0, 0.3) : hull);
+      l.rect(7, 6, 22, 5, dark ? 0x4a3658 : 0xd9b48a); l.rect(6, 4, 24, 2, dark ? 0x2f6470 : 0x3f8a88);
+      for (let i = 0; i < 5; i++) { l.rect(8 + i * 4, 7, 3, 3, dark ? 0xffc864 : 0xfff0c0); if (i % 2) l.rect(9 + i * 4, 8, 1, 2, 0x4a2c3c); }
+      l.line(32, 1, 32, 10, 0x3a2430); l.rect(31, 0, 3, 2, 0xffd98a); l.line(4, 5, 4, 10, 0x3a2430); l.rect(0, 5, 4, 2, 0xc93b40);
+    });
+    for (let i = 0; i < 9; i++) c.rect(x - 1 - Math.sign(face) * (19 + i * 4), y + 8 + (i % 2), 3, 1, dark ? 0x9fb4e8 : 0xf0f6ea, way * (0.7 - i * 0.07));
+    if (dark) for (let i = 0; i < 5; i++) c.rect(x + face * (i * 4 - 10 + (i % 2)), y + 10, 2, 1, 0xffc864, 0.7);
   });
   // Pigeons by day, bats by night, looping the clock tower.
   for (let i = 0; i < 6; i++) {
-    const a = TAU * phase(t, 3, i * 0.055), x = 296 + (30 + i * 2) * Math.cos(a), y = 58 + i % 3 * 3 + 7 * Math.sin(a) + 2 * sine(t, 5, i * 0.3);
+    const a = TAU * phase(t, 2, i * 0.055), x = 296 + (30 + i * 2) * Math.cos(a), y = 58 + i % 3 * 3 + 7 * Math.sin(a) + 2 * sine(t, 5, i * 0.3);
     if (Math.sin(a) < 0 && x > 276 && x < 316) continue;
-    bird(c, Math.round(x) - 2, Math.round(y), Math.floor(t * 144) + i, dark ? 0x141634 : 0x6b4a58);
+    bird(c, Math.round(x) - 2, Math.round(y), Math.floor(t * 288) + i, dark ? 0x141634 : 0x6b4a58);
   }
 }
 
@@ -1770,8 +1790,8 @@ function bookshop(c, dark, t) {
       const sit = smooth(0.38, 0.41, t) * (1 - smooth(0.59, 0.62, t)), x = Math.round(432 + 20 * sit);
       if (sit > 0.95) {
         c.sprite(x, 141, MOUSE.read, m);
-        const flip = phase(t, 14);
-        if (flip < 0.3) c.rect(x + 6 - Math.floor(flip * 20), 146 - (flip > 0.08 && flip < 0.22 ? 1 : 0), 1, 3, 0xfff6de);
+        const flip = phase(t, 6);
+        if (flip < 0.2) c.rect(x + 6 - Math.floor(flip * 30), 146 - (flip > 0.05 && flip < 0.15 ? 1 : 0), 1, 3, 0xfff6de);
       } else { c.sprite(x, 143, MOUSE.walk[Math.floor(t * 144) & 1], m, t > 0.5); c.rect(x + 4, 141, 5, 2, m.c); }
     } else {
       const moving = [[0.03, 0.17], [0.24, 0.36], [0.64, 0.78], [0.85, 0.97]].some(([a, b]) => t > a && t < b), y = Math.round(140 - 23 * up), x = Math.round(431 + 3 * up);
@@ -1784,14 +1804,14 @@ function bookshop(c, dark, t) {
 
   // A paper boat tacks around the tea.
   {
-    const a = TAU * phase(t, 2), x = Math.round(149 + 11 * Math.cos(a)), y = Math.round(208 + 1.6 * Math.sin(a)), s = Math.sin(a) < 0 ? 1 : -1;
+    const a = TAU * t, x = Math.round(149 + 11 * Math.cos(a)), y = Math.round(208 + 1.6 * Math.sin(a)), s = Math.sin(a) < 0 ? 1 : -1;
     c.rect(x - 3, y + 1, 7, 1, 0x5a2f28); c.sprite(x - 4, y - 5, ["....w....", "...wws...", "...wws...", "w.wwwss.s", ".wwwwsss.", "..wwwss.."], { w: tone(0xfffaf0, 0.12), s: tone(0xc9d3dc, 0.12) }, s < 0);
     c.rect(x + s * -6, y + 1, 2, 1, 0xe0a870, 0.8); c.rect(x + s * -9, y + 1, 1, 1, 0xe0a870, 0.5);
   }
 
   // The quill writes the left page by itself; when the page is full the words lift off as cranes.
   {
-    const page = c.get(188, 226), W0 = 0.05, W1 = 0.7, lines = 7, k = clamp((t - W0) / (W1 - W0)) * lines, row = Math.min(lines - 1, Math.floor(k)), across = clamp((k - row) * 1.12);
+    const page = c.get(188, 226), W0 = 0.05, W1 = 0.7, lines = 7, k = clamp((t - W0) / (W1 - W0)) * lines, row = Math.min(lines - 1, Math.floor(k)), across = clamp((k - row) / 0.84), back = row < lines - 1 ? smooth(0.85, 1, k - row) : 0;
     const fade = smooth(0.8, 0.95, t);
     for (let y = 219; y < 242; y++) for (let x = 190; x < 222; x++) {
       if (luma(c.get(x, y)) > luma(page) - 0.12) continue;
@@ -1800,7 +1820,8 @@ function bookshop(c, dark, t) {
       else if (line === row && x > 188 + 30 * across && t < W1) c.set(x, y, 0x2d4a78);
     }
     const home = [160, 247], dip = t > 0.36 && t < 0.41;
-    let tip = [191 + 30 * across + 0.8 * Math.sin(across * 90), 221 + row * 3.2 + 0.8 * Math.cos(across * 70)];
+    // At the end of a line the quill lifts and swings back to the margin.
+    let tip = [191 + 30 * across * (1 - back) + 0.8 * Math.sin(across * 90), 221 + (row + back) * 3.2 + 0.8 * Math.cos(across * 70) - 4 * Math.sin(Math.PI * back)];
     const leave = 1 - smooth(W0 - 0.035, W0, t) + smooth(W1, W1 + 0.04, t), away = clamp(leave + (dip ? Math.sin(Math.PI * (t - 0.36) / 0.05) : 0));
     const lift = Math.sin(Math.PI * away) * 14;
     tip = [Math.round(lerp(tip[0], home[0], away)), Math.round(lerp(tip[1], home[1], away) - lift)];
@@ -1814,7 +1835,7 @@ function bookshop(c, dark, t) {
     if (fade > 0 && fade < 1) for (let i = 0; i < 14; i++) { const q = clamp(fade * 1.7 - hash(i, 3, 403) * 0.7); if (q > 0 && q < 1) c.set(192 + 29 * hash(i, 1, 403) + 5 * Math.sin(q * 5 + i), 238 - 18 * hash(i, 2, 403) - 26 * q, i % 2 ? 0x3d5f96 : 0xffe08a, 1 - q); }
     const path = [[206, 224], [184, 176], [206, 112], [262, 74], [318, 104], [312, 150], [272, 176], [260, 222]];
     for (let i = 0; i < 4; i++) {
-      const q = event(t, 0.84 + i * 0.035, 0.5);
+      const q = event(t, 0.84 + i * 0.035, 0.74);
       if (q < 0) continue;
       const [x, y] = glide(path, q), [nx] = glide(path, Math.min(1, q + 0.01)), near = Math.min(q, 1 - q);
       if (near < 0.03) { c.rect(x - 2, y - 1, 4, 3, 0xfff6e2); continue; }
@@ -1826,11 +1847,11 @@ function bookshop(c, dark, t) {
   // Sugar. Taken on tiptoe, and returned on second thoughts.
   {
     const lump = (x, y) => { c.rect(x, y, 5, 4, tone(0xf0ece4, 0.12)); c.rect(x, y, 5, 1, 0xffffff); c.rect(x + 4, y + 1, 1, 3, tone(0xb9b2bc, 0.12)); };
-    const gone = t > 0.24 && t < 0.72;
+    const gone = t > 0.29 && t < 0.72;
     lump(119, 240); lump(125, 241); if (!gone) lump(122, 237);
-    const x = track(t, [[0.06, -18], [0.13, 40], [0.155, 40], [0.22, 106], [0.26, 106], [0.4, -20], [0.56, -20], [0.7, 106], [0.75, 106], [0.92, -20]]);
+    const x = track(t, [[0.03, -18], [0.13, 40], [0.16, 40], [0.27, 106], [0.31, 106], [0.49, -20], [0.53, -20], [0.7, 106], [0.75, 106], [0.97, -20]]);
     if (x > -17) {
-      const back = (t > 0.26 && t < 0.5) || t > 0.75, still2 = (t > 0.13 && t < 0.155) || (t > 0.22 && t < 0.26) || (t > 0.7 && t < 0.75), y = 252;
+      const back = (t > 0.31 && t < 0.51) || t > 0.75, still2 = (t > 0.13 && t < 0.16) || (t > 0.27 && t < 0.31) || (t > 0.7 && t < 0.75), y = 252;
       c.rect(x + 1, y + 8, 11, 1, 0x3a1a26, 0.5);
       c.sprite(x, y + (still2 ? 0 : Math.floor(t * 192) & 1) - 1, MOUSE.walk[still2 ? 0 : Math.floor(t * 192) & 1], { ...ink(MOUSE_INK, 0.14), v: tone(0xb8553f) }, back);
       const tail = still2 ? 0 : Math.round(sine(t, 40));
@@ -1846,7 +1867,7 @@ function bookshop(c, dark, t) {
   }
   c.line(23, 235, 25, 233, 0xffffff, 0.85); c.set(22, 237, 0xffffff, 0.7);
   {
-    const turn = Math.floor(t * 96) % 8, frame = [0, 1, 2, 3, 0, 1, 2, 3][turn];
+    const turn = Math.floor(t * 72) % 8, frame = [0, 1, 2, 3, 0, 1, 2, 3][turn];
     c.sprite(482, 232 - (turn % 4 === 0 ? 1 : 0), DANCER[frame], ink({ h: 0x5a2f28, s: 0xf9cfae, p: 0xf7a8b4, q: 0xffdde0 }, 0.08), turn > 3);
     const key = Math.floor(t * 48) & 3; c.rect(499, 254, 3, 1, 0xe0b15c); c.rect(502, key % 2 ? 254 : 252, 2, key % 2 ? 1 : 5, 0xf6cf7a);
     for (let i = 0; i < 4; i++) { const k = phase(t, 4, i / 4); c.sprite(494 + 8 * Math.sin(k * 6 + i), 230 - 26 * k, i % 2 ? [".nnn", ".n.n", "nn.n"] : [".n", ".n", "nn"], { n: [0xffd98a, 0xf09aa8, 0x9fe0c8, 0xffd98a][i] }, false, Math.sin(Math.PI * k) * 0.9); }
@@ -1854,10 +1875,10 @@ function bookshop(c, dark, t) {
 
   // Moths keep the lamps company after dark; by day a butterfly inspects the roses.
   if (dark) for (let i = 0; i < 5; i++) {
-    const [lx, ly] = i < 3 ? [123, 86] : [385, 94], a = TAU * phase(t, 5 + i, i * 0.21), x = Math.round(lx + (9 + i * 2) * Math.cos(a)), y = Math.round(ly + 5 * Math.sin(a * 2) + 2 * Math.sin(a));
+    const [lx, ly] = i < 3 ? [123, 86] : [385, 94], a = TAU * phase(t, 3 + i, i * 0.21), x = Math.round(lx + (9 + i * 2) * Math.cos(a)), y = Math.round(ly + 5 * Math.sin(a * 2) + 2 * Math.sin(a));
     c.rect(x - 1, y - (Math.floor(t * 192 + i) & 1), 3, 1, 0xffe9b8); c.set(x, y, 0xa8764c);
   } else {
-    const [x, y] = glide([[30, 158], [52, 150], [58, 136], [40, 128], [22, 142], [12, 150], [24, 162], [30, 158]], phase(t, 2)).map(Math.round), open = Math.floor(t * 144) & 3;
+    const [x, y] = glide([[30, 158], [52, 150], [58, 136], [40, 128], [22, 142], [12, 150], [24, 162], [30, 158]], t).map(Math.round), open = Math.floor(t * 288) & 3;
     c.set(x, y, 0x3a2036); c.set(x, y + 1, 0x3a2036);
     for (const s of [-1, 1]) if (open) { c.rect(x + (s < 0 ? -open : 1), y - 1, open, 2, 0x6fb7d8); c.rect(x + (s < 0 ? -Math.min(2, open) : 1), y + 1, Math.min(2, open), 1, 0xf6cf7a); }
   }
@@ -2125,47 +2146,48 @@ function docker(c, x, y, coat, hat, step, dir = 1, arm = 0, skin = 0xe8b08c) {
   c.rect(x + (step === 1 ? -1 : 0), y + 7, 1, 4, 0x1a1c34); c.rect(x + 2 + (step === 3 ? 1 : 0), y + 7, 1, 4, 0x1a1c34);
 }
 
+// Where a film actor is at drawing k of the original 384, read from a table of letters; k may fall between two.
+const tracked = (table, k) => { const i = Math.floor(k), n = table.length; return lerp(table.charCodeAt(i % n), table.charCodeAt((i + 1) % n), k - i); };
 // The film's starship passes in front of everything new: its silhouette and its height, frame by frame.
 const SHIP = [[125, 136], [127, 139], [129, 142], [131, 145], [133, 148], [135, 151], [126, 154], [123, 157], [120, 161], [120, 163], [120, 169], [123, 171], [124, 175], [127, 179], [127, 183], [127, 187], [128, 191], [128, 195], [128, 193], [126, 189], [123, 185], [120, 181], [120, 177], [120, 173], [123, 169], [124, 165], [136, 149], [134, 146], [132, 143], [130, 140], [128, 137], [126, 134]];
 const SHIP_Y = "baaa``___^^]]\\[[ZZYYXWWVVUTTSRRQPPOONMMLLKJJIIHHGGGFFEEEDDDDCCCCCCBBBBBBBCCCCCCCDDDDEEEFFFGGGHHIIIJJKKLLLMMNNNOOOPPQQQQRRRSSSSSTTTTTTTTTTTTTTTTTTTTTTTTTSSSSSSSSRRRRRRRRRRRQQQQQQRRRRRRRRSSSSTTTUUUVVWWXXYYZZ[\\\\]^^_``abccdefgghijkklmnoopqrsstuuvwxxy";
 function portShip(c, t) {
   // It noses in from the left just before the loop point: count those frames as negative.
-  let k = Math.round(t * 384) % 384; if (k > 350) k -= 384;
-  if (k >= SHIP_Y.length) return null;
-  const dx = Math.floor(-127 + 800 * k / 384 + 0.1), dy = k >= 0 ? SHIP_Y.charCodeAt(k) - 67 : k > -3 ? 31 : k > -6 ? 32 : k > -11 ? 33 : k > -21 ? 34 : 35, kept = [];
+  let k = t * 384; if (k > 350) k -= 384;
+  if (k > SHIP_Y.length - 1) return null;
+  const dx = Math.floor(-127 + 800 * k / 384 + 0.1), dy = k >= 0 ? Math.round(tracked(SHIP_Y, k)) - 67 : k > -3 ? 31 : k > -6 ? 32 : k > -11 ? 33 : k > -21 ? 34 : 35, kept = [];
   SHIP.forEach(([a, b], j) => { for (let x = a; x <= b; x++) { const v = c.get(x + dx, 101 + j + dy); if (v >= 0) kept.push(x + dx, 101 + j + dy, v); } });
   return { x: dx + 120, y: 101 + dy, kept };
 }
 
 function portSky(c, dark, t) {
   const p = PORT[dark ? "dark" : "light"];
-  // The great storm turns with the planet, behind the rings, and slips over the limb.
+  // The great storm churns in its cloud band. The planet is far too large to be seen turning.
   {
-    const k = phase(t, 1, 0.12), u = -1.12 + 2.24 * k, x = 238 + 96 * Math.sin(clamp(u, -1, 1) * Math.PI / 2) * 0.93, squash = Math.sqrt(Math.max(0, 1 - ((x - 238) / 96) ** 2));
-    const y = 38 - 0.3 * (x - 238), tone = dark ? ramp("5a2f6a 8f4584 c76a94 f0a2a0") : ramp("b4766e d98e72 f3b183 ffdfae");
-    if (Math.abs(u) < 1) for (let j = -9; j <= 9; j++) for (let i = -20; i <= 20; i++) {
-      const px = x + i, py = y + j - 0.3 * i, w = 17 * squash + 1, d = Math.hypot(i / w, j / 7);
-      if (d > 1 || Math.hypot(px - 238, py - 69) > 95) continue;
-      const swirl = Math.sin(d * 9 - Math.atan2(j / 7, i / w) * 2 - TAU * t * 4), night = smooth(-0.1, 0.8, (x - 238) / 96) * 0.5;
-      if (d > 0.86 && bayer(px, Math.round(py)) > 0.5) continue;
-      c.set(px, py, mix(tone[clamp(Math.floor(1.6 + swirl * 1.1 + (1 - d) * 1.5), 0, 3)], dark ? 0x3a2a72 : 0x6a86ba, night));
+    const x = 190, y = 52, tone = dark ? ramp("5a2f6a 8f4584 c76a94 f0a2a0") : ramp("b4766e d98e72 f3b183 ffdfae");
+    for (let j = -9; j <= 9; j++) for (let i = -16; i <= 16; i++) {
+      const px = x + i, py = y + j - 0.3 * i, d = Math.hypot(i / 15.7, j / 7);
+      if (d > 1 || (d > 0.86 && bayer(px, Math.round(py)) > 0.5)) continue;
+      const swirl = Math.sin(d * 9 - Math.atan2(j / 7, i / 15.7) * 2 - TAU * t * 2);
+      c.set(px, py, tone[clamp(Math.floor(1.6 + swirl * 1.1 + (1 - d) * 1.5), 0, 3)]);
     }
   }
-  // Ring barges: running lights along the near side of the rings.
+  // Ring barges: running lights along the near side of the rings. Each one takes the place of the next in its lane.
   for (let i = 0; i < 7; i++) {
-    const a = Math.PI * (1 - phase(t, 1, i / 7)), r = i % 2 ? 174 : 190, X = r * Math.cos(a), Y = (i % 2 ? 31 : 37) * Math.sin(a), x = 238 + X * 0.955 + Y * 0.29, y = 71 - X * 0.29 + Y * 0.955;
-    c.rect(x, y, 2, 1, 0xffffff); c.set(x - 1, y, p.hot, 0.8); c.set(x - 2, y + 1, p.hot, 0.45); c.set(x + 2, y, p.lamp, 0.7);
+    const k = i % 2 ? phase((t + (i >> 1)) / 3, 1, 0.17) : phase((t + (i >> 1)) / 4), near = smooth(0, 0.06, k) * (1 - smooth(0.94, 1, k));
+    const a = Math.PI * (1 - k), r = i % 2 ? 174 : 190, X = r * Math.cos(a), Y = (i % 2 ? 31 : 37) * Math.sin(a), x = 238 + X * 0.955 + Y * 0.29, y = 71 - X * 0.29 + Y * 0.955;
+    c.rect(x, y, 2, 1, 0xffffff, near); c.set(x - 1, y, p.hot, 0.8 * near); c.set(x - 2, y + 1, p.hot, 0.45 * near); c.set(x + 2, y, p.lamp, 0.7 * near);
   }
-  // Orbital station crossing high above.
+  // Orbital station high above: it drifts out of the planet's shadow and back into it.
   {
-    const x = Math.round(540 - 570 * t), y = Math.round(22 + 9 * sine(t, 1, 0.1)), a = dark ? 0xc9d8ee : 0xf4f7f2, b = dark ? 0x5a78b0 : 0x5b86b4;
-    c.rect(x - 9, y, 19, 1, a); c.rect(x - 2, y - 2, 5, 5, a); c.rect(x + 1, y - 1, 2, 4, b); c.set(x, y - 3, a);
-    for (const s of [-8, -5, 5, 8]) { c.rect(x + s - 1, y - 4, 2, 9, b); c.rect(x + s - 1, y - 4, 1, 9, mix(b, a, 0.4)); }
-    c.rect(x - 9, y, 19, 1, a); if (phase(t, 12) < 0.5) c.set(x, y - 4, p.hot);
+    const x = Math.round(128 - 92 * t), y = Math.round(21 - 5 * t), a = dark ? 0xc9d8ee : 0xf4f7f2, b = dark ? 0x5a78b0 : 0x5b86b4, sun = Math.round(12 * smooth(0, 0.12, t) * (1 - smooth(0.88, 1, t))) / 12;
+    for (const s of [-8, -5, 5, 8]) { c.rect(x + s - 1, y - 4, 1, 9, mix(b, a, 0.4), sun); c.rect(x + s, y - 4, 1, 9, b, sun); }
+    c.rect(x - 9, y, 19, 1, a, sun); c.rect(x - 2, y - 2, 5, 5, a, sun); c.rect(x + 1, y - 1, 2, 4, b, sun); c.rect(x - 9, y, 19, 1, a, sun); c.set(x, y - 3, a, sun);
+    if (phase(t, 12) < 0.5) c.set(x, y - 4, p.hot, sun);
   }
   // Across the bay another crew leaves for orbit while the pad here is quiet.
   {
-    const k = event(t, 0.66, 0.34);
+    const k = event(t, 0.46, 0.54);
     if (k >= 0) {
       const at = (q) => [158 + 46 * q * q * q, 211 - 214 * Math.pow(q, 1.8)], go = clamp(k / 0.72), fade = 1 - smooth(0.72, 1, k), plume = dark ? [0xe0a0b0, 0xffcf9f] : [0xfff4e2, 0xffd9ae];
       for (let i = 0; i < 150; i++) {
@@ -2181,9 +2203,9 @@ function portSky(c, dark, t) {
       if (go < 1) { glow(c, x + 1, y + 2, 13, 13, 0xffb86a, dark ? 0.7 : 0.5); c.rect(x, y - 8, 3, 7, 0xffffff); c.rect(x + 2, y - 7, 1, 6, p.teal); c.set(x + 1, y - 9, p.accent); c.rect(x - 1, y - 3, 5, 2, p.steel); c.rect(x, y - 1, 3, 4, 0xfff3c0); c.rect(x, y + 3, 3, 3, 0xffc66a); c.rect(x + 1, y + 6, 1, 2 + (Math.floor(t * 192) & 1), p.hot); }
     }
   }
-  // Commuter pods keep two lanes over the bay.
+  // Commuter pods keep two lanes over the bay. In one loop each moves up two places in its lane.
   for (let i = 0; i < 9; i++) {
-    const right = i % 2, k = phase(t, right ? 2 : 1, hash(i, 0, 553)), x = Math.round(right ? -20 + 560 * k : 540 - 570 * k), y = Math.round((right ? 181 : 172) + (i % 3) * 3 + 2 * sine(t, 3, i * 0.21)), s = right ? -1 : 1;
+    const right = i % 2, k = phase((2 * t + (i >> 1)) / (right ? 4 : 5)), x = Math.round(right ? -20 + 560 * k : 540 - 570 * k), y = Math.round((right ? 184 : 175) + 3.4 * sine(k, 3, right * 0.3)), s = right ? -1 : 1;
     if (x < 34 || x > 366) continue;
     c.rect(x - 2, y, 5, 2, p.navy); c.rect(x - 1, y - 1, 3, 1, p.pale); c.set(x - s * 2, y, p.warm); c.rect(x + s * 3, y, 2, 1, p.hot); c.rect(x + s * 5 - (s < 0 ? 3 : 0), y, 4, 1, p.hot, 0.45);
   }
@@ -2194,12 +2216,14 @@ function portBay(c, dark, t) {
   const p = PORT[dark ? "dark" : "light"];
   // Hydrofoil ferry, behind the pier legs.
   {
-    const x = Math.round(-52 + 620 * phase(t, 1, 0.35)), y = 234 + Math.round(0.7 * sine(t, 9));
-    for (let i = 0; i < 22; i++) { const w = i * 3; c.rect(x - 24 - w, y + 9 + (i % 3 === 0 ? 1 : 0), 3, 1, p.foam, 0.85 - i * 0.036); if (i < 9 && hash(i, Math.floor(t * 96), 561) > 0.4) c.set(x - 23 - w * 0.8, y + 7 - hash(i, Math.floor(t * 96), 562) * 5, p.foam, 0.8); }
-    c.rect(x - 16, y + 5, 2, 5, p.ink); c.rect(x + 12, y + 5, 2, 5, p.ink); c.rect(x - 19, y + 9, 8, 1, p.foam); c.rect(x + 9, y + 9, 9, 1, p.foam);
-    for (let j = 0; j < 6; j++) c.rect(x - 22 + j, y + j, 45 - j * 2 + (j < 3 ? 3 - j : 0), 1, j === 0 ? p.cream : j < 3 ? mix(p.hull[4], p.steel, j * 0.15) : j === 3 ? p.accent : p.navy);
-    c.rect(x - 17, y - 5, 30, 5, p.hull[3]); c.rect(x - 18, y - 6, 28, 1, p.cream); for (let i = 0; i < 8; i++) c.rect(x - 15 + i * 3, y - 4, 2, 2, i % 3 ? p.warm : p.lamp); c.rect(x + 9, y - 5, 5, 3, p.lamp); c.rect(x - 8, y - 8, 9, 2, p.steel); c.set(x - 4, y - 10, p.hot); c.set(x - 4, y - 9, p.steel);
-    if (dark) for (let i = 0; i < 8; i++) c.rect(x - 15 + i * 3, y + 12 + (i % 2) * 2, 2, 1, p.warm, 0.6);
+    const [go, face, way] = trip(phase(t, 1, 0.3), 0, 0.45, 0.55, 1), x = Math.round(50 + 110 * go), y = 234 + Math.round(0.7 * sine(t, 9)), astern = -Math.sign(face), drops = Math.floor(t * 48);
+    for (let i = 0; i < 22; i++) { const w = i * 3; c.rect(x - 1 + astern * (23 + w), y + 9 + (i % 3 === 0 ? 1 : 0), 3, 1, p.foam, way * (0.85 - i * 0.036)); if (i < 9 && hash(i, drops, 561) > 0.4) c.set(x + astern * (23 + w * 0.8), y + 7 - hash(i, drops, 562) * 5, p.foam, 0.8 * way); }
+    turned(c, x - 25, y - 10, 51, 20, face, (l) => {
+      l.rect(9, 15, 2, 5, p.ink); l.rect(37, 15, 2, 5, p.ink); l.rect(6, 19, 8, 1, p.foam); l.rect(34, 19, 9, 1, p.foam);
+      for (let j = 0; j < 6; j++) l.rect(3 + j, 10 + j, 45 - j * 2 + (j < 3 ? 3 - j : 0), 1, j === 0 ? p.cream : j < 3 ? mix(p.hull[4], p.steel, j * 0.15) : j === 3 ? p.accent : p.navy);
+      l.rect(8, 5, 30, 5, p.hull[3]); l.rect(7, 4, 28, 1, p.cream); for (let i = 0; i < 8; i++) l.rect(10 + i * 3, 6, 2, 2, i % 3 ? p.warm : p.lamp); l.rect(34, 5, 5, 3, p.lamp); l.rect(17, 2, 9, 2, p.steel); l.set(21, 0, p.hot); l.set(21, 1, p.steel);
+    });
+    if (dark) for (let i = 0; i < 8; i++) c.rect(x + face * (i * 3 - 14), y + 12 + (i % 2) * 2, 2, 1, p.warm, 0.6);
   }
   // Sky-rays breach in the open bay.
   for (const [a, x0, dir, big] of [[0.2, 176, 1, 1], [0.235, 158, 1, 0], [0.52, 262, -1, 1], [0.86, 206, 1, 0]]) {
@@ -2218,7 +2242,7 @@ function portBay(c, dark, t) {
 }
 
 function portLife(c, dark, t) {
-  const p = PORT[dark ? "dark" : "light"], walk = Math.floor(t * 96) & 3;
+  const p = PORT[dark ? "dark" : "light"], walk = Math.floor(t * 64) & 3;
   if (dark) {
     for (const [x, y] of [[300, 204], [342, 204], [446, 204], [8, 216], [72, 216], [130, 250], [240, 260], [290, 260]]) glow(c, x, y + 1, 9, 9, 0xffc27a, 0.5);
     glow(c, 385, 150, 46, 66, 0x7ce0f0, 0.16); glow(c, 51, 262, 34, 12, 0xff9a5a, 0.42);
@@ -2231,7 +2255,7 @@ function portLife(c, dark, t) {
   // Hoses sag from the arms; the crew elevator works its shift.
   [[398, 112, 409, 126], [400, 148, 410, 162], [404, 185, 411, 197]].forEach(([x1, y1, x2, y2], i) => { for (let q = 0; q <= 14; q++) { const u = q / 14; c.set(lerp(x1, x2, u) + 1.2 * Math.sin(Math.PI * u) * sine(t, 4, i * 0.3), lerp(y1, y2, u) + 5 * Math.sin(Math.PI * u), i === 1 ? p.accent : p.ink); } });
   {
-    const y = Math.round(track(t, [[0.04, 206], [0.2, 104], [0.27, 104], [0.38, 155], [0.44, 155], [0.52, 104], [0.6, 104], [0.78, 206]]));
+    const y = Math.round(track(t, [[0.03, 206], [0.36, 104], [0.46, 104], [0.62, 155], [0.7, 155], [0.87, 206]]));
     c.line(422, 98, 422, y, p.steel); c.rect(417, y, 12, 11, p.accent); c.rect(417, y, 12, 1, p.hot); c.rect(418, y + 2, 10, 6, dark ? 0xffd98a : 0xfff0c0); c.rect(417, y + 10, 12, 1, p.ink);
     c.rect(420, y + 4, 2, 4, p.navy); c.rect(424, y + 4, 2, 4, p.steel); c.set(420, y + 3, 0xe8b08c); c.set(424, y + 3, 0xe8b08c);
   }
@@ -2245,17 +2269,17 @@ function portLife(c, dark, t) {
       docker(c, Math.round((dir > 0 ? 296 : 440) + q * (dir > 0 ? 42 : 62)), 207, mix(coat, p.navy, dark ? 0.25 : 0.1), hat, moving ? walk : 0, face);
     });
     // Tanker drone: rolls in, couples up, rolls out.
-    const x = Math.round(track(t, [[0.08, 520], [0.24, 418], [0.62, 418], [0.8, 520]]));
+    const x = Math.round(track(t, [[0.03, 520], [0.31, 418], [0.62, 418], [0.92, 520]]));
     if (x < 512) {
       c.rect(x + 3, 209, 22, 6, p.hull[4]); c.rect(x + 3, 209, 22, 1, 0xffffff); c.rect(x + 3, 213, 22, 2, p.hull[2]); c.rect(x + 11, 209, 3, 6, p.accent); c.rect(x - 2, 210, 6, 6, p.accent); c.rect(x - 2, 211, 3, 2, p.lamp); c.rect(x - 2, 216, 28, 1, p.ink);
       for (const w of [1, 9, 20]) { c.rect(x + w, 215, 3, 3, p.ink); c.set(x + w + (Math.floor(x / 2) & 1), 216, p.pale); }
-      if (t > 0.27 && t < 0.6) { for (let q = 0; q <= 10; q++) c.set(x - 2 - q, 213 + 2 * Math.sin(q / 10 * Math.PI), p.ink); if (phase(t, 16) < 0.5) c.set(x + 24, 208, p.lamp); }
+      if (t > 0.34 && t < 0.6) { for (let q = 0; q <= 10; q++) c.set(x - 2 - q, 213 + 2 * Math.sin(q / 10 * Math.PI), p.ink); if (phase(t, 16) < 0.5) c.set(x + 24, 208, p.lamp); }
     }
   }
   // Bridge crane between the lower decks: one crate, there and back.
   {
-    const run = track(t, [[0.13, 0], [0.36, 1], [0.56, 1], [0.79, 0]]), down = track(t, [[0.05, 1], [0.12, 0], [0.37, 0], [0.43, 1], [0.49, 1], [0.55, 0], [0.8, 0], [0.87, 1]]), x = Math.round(354 + 72 * run), y = Math.round(252 + 11 * down);
-    const held = !(t > 0.93 || t < 0.02 || (t > 0.44 && t < 0.48)), tone = dark ? 0xd98a3a : 0xf0a83c, hook = held ? y : 253;
+    const run = track(t, [[0.1, 0], [0.4, 1], [0.59, 1], [0.89, 0]]), down = track(t, [[0.02, 1], [0.1, 0], [0.4, 0], [0.47, 1], [0.52, 1], [0.59, 0], [0.89, 0], [0.97, 1]]), x = Math.round(354 + 72 * run), y = Math.round(252 + 11 * down);
+    const held = !(t > 0.98 || t < 0.01 || (t > 0.48 && t < 0.51)), tone = dark ? 0xd98a3a : 0xf0a83c, hook = held ? y : 253;
     c.rect(340, 249, 118, 1, p.steel); c.rect(x + 6, 248, 12, 3, p.accent); c.rect(x + 6, 248, 12, 1, p.hot); c.set(x + 8, 251, p.ink); c.set(x + 15, 251, p.ink);
     c.line(x + 8, 251, x + 6, hook, p.ink); c.line(x + 15, 251, x + 17, hook, p.ink);
     dockCrate(c, x, y, 24, tone, p, 2);
@@ -2263,8 +2287,8 @@ function portLife(c, dark, t) {
   }
   // Forklift on the front pier, and a welder on the mid deck whose sparks fall to the water.
   {
-    const q = track(t, [[0.05, 0], [0.32, 1], [0.41, 1], [0.55, 0], [0.62, 0], [0.76, 1], [0.84, 1], [0.97, 0]]), x = Math.round(222 + 62 * q), load = t < 0.36 || t > 0.81;
-    const lift = Math.round(2 * (t < 0.36 ? 1 - smooth(0.33, 0.36, t) : smooth(0.81, 0.83, t)));
+    const q = track(t, [[0.02, 0], [0.24, 1], [0.31, 1], [0.5, 0], [0.54, 0], [0.73, 1], [0.8, 1], [0.99, 0]]), x = Math.round(222 + 62 * q), load = t < 0.29 || t > 0.76;
+    const lift = Math.round(2 * (t < 0.29 ? 1 - smooth(0.25, 0.28, t) : smooth(0.76, 0.79, t)));
     if (!load) { c.rect(297, 264, 10, 10, 0xc99a5a); c.rect(297, 264, 10, 1, 0xf6dfa8); c.rect(301, 264, 2, 10, 0x8a5f3a); }
     c.rect(x, 265, 11, 7, 0xf0a83c); c.rect(x, 265, 11, 1, 0xffe0a0); c.rect(x + 2, 258, 7, 7, p.ink); c.rect(x + 3, 259, 5, 5, p.lamp); c.rect(x + 4, 260, 2, 2, 0xe8b08c); c.rect(x + 4, 262, 3, 2, p.accent); c.rect(x + 1, 257, 9, 1, p.ink); c.rect(x + 12, 256, 1, 17, p.steel); c.rect(x + 12, 273 - lift, 6, 1, p.pale);
     for (const w of [1, 7]) { c.rect(x + w, 271, 3, 3, p.ink); c.set(x + w + (x & 1), 272, p.pale); }
@@ -2275,7 +2299,7 @@ function portLife(c, dark, t) {
   }
   // Anglers' corner: a rod, a float, a robot dog with opinions.
   {
-    const bite = during(t, 0.44, 0.5, 0.01) > 0.5, y = bite ? 285 : 283 + Math.round(0.6 * sine(t, 8));
+    const bite = during(t, 0.44, 0.52, 0.01) > 0.5, y = bite ? 285 : 283 + Math.round(0.6 * sine(t, 8));
     c.rect(199, 266, 5, 5, 0x3f8a88); c.rect(200, 262, 4, 4, 0xe8b08c); c.rect(199, 261, 6, 2, 0xf0a83c); c.rect(197, 262, 3, 1, 0xf0a83c); c.rect(196, 270, 5, 2, 0x2a3358); c.rect(195, 271, 2, 5, 0x2a3358);
     c.line(199, 268, 184, bite ? 262 : 258, p.ink); c.line(184, bite ? 262 : 258, 182, y, 0xffffff, 0.6); c.set(182, y, p.accent); c.rect(180, y + 1, 5, 1, p.foam, 0.6);
     c.rect(210, 268, 7, 3, p.pale); c.rect(210, 268, 7, 1, 0xffffff); c.rect(215, 265 - (bite ? 1 : 0), 4, 3, p.pale); c.set(217, 266 - (bite ? 1 : 0), p.lamp); c.rect(211, 271, 1, 3, p.steel); c.rect(215, 271, 1, 3, p.steel); c.line(210, 268, 208 - (walk & 1), 265, p.steel);
@@ -2300,7 +2324,7 @@ function portLife(c, dark, t) {
   }
   // Courier drones: tower to pier, always with a parcel.
   for (let i = 0; i < 3; i++) {
-    const k = phase(t, 2, i / 3), [x, y] = glide([[498, 96], [462, 132], [440, 168], [350, 186], [312, 200], [330, 176], [440, 120], [498, 96]], k).map(Math.round), spin = Math.floor(t * 384 + i) & 1;
+    const k = phase(t, 1, i / 3), [x, y] = glide([[498, 96], [462, 132], [440, 168], [350, 186], [312, 200], [330, 176], [440, 120], [498, 96]], k).map(Math.round), spin = Math.floor(t * 192 + i) & 1;
     c.rect(x - 1, y, 4, 2, p.ink); c.rect(x - 4, y - 1, 3, 1, spin ? p.pale : p.steel); c.rect(x + 3, y - 1, 3, 1, spin ? p.steel : p.pale); c.set(x, y + 1, p.lamp); if (k < 0.55) { c.rect(x - 1, y + 3, 4, 3, 0xc99a5a); c.set(x, y + 3, 0xf6dfa8); }
   }
   // A hologram koi circles the glass tower.
@@ -2309,7 +2333,7 @@ function portLife(c, dark, t) {
     const a = TAU * phase(t, 2), hx = 478 + 26 * Math.cos(a), hy = 146 + 9 * Math.sin(a) + 3 * sine(t, 3), dir = (Math.sin(a) > 0 ? -1 : 1) * Math.max(0.12, Math.sqrt(Math.abs(Math.sin(a)))), solid = dark ? 0.92 : 0.86;
     if (dark) glow(c, hx - dir * 14, hy, 24, 12, 0x5ff0f0, 0.3);
     for (let q = 33; q >= 0; q--) {
-      const px = Math.round(hx - dir * q), py = hy + 2.8 * Math.sin(q * 0.3 - TAU * t * 20) * (q / 33);
+      const px = Math.round(hx - dir * q), py = hy + 2.8 * Math.sin(q * 0.3 - TAU * t * 14) * (q / 33);
       const w = q < 6 ? 1.4 + 3 * Math.sqrt(q / 6) : q < 21 ? 4.4 - (q - 6) * 0.2 : q < 25 ? 1.3 : 1.4 + (q - 25) * 0.55;
       for (let j = -Math.round(w); j <= Math.round(w); j++) {
         const y = Math.round(py + j), rim = Math.abs(j) >= Math.round(w), patch = noise(q / 5.5, j / 5, 575) > 0.52;
@@ -2322,7 +2346,7 @@ function portLife(c, dark, t) {
   }
   // Gulls wheel over the bay.
   for (let i = 0; i < 6; i++) {
-    const a = TAU * phase(t, 2 + (i % 2), i * 0.19), x = Math.round(214 + (46 + i * 5) * Math.cos(a)), y = Math.round(206 + i * 3 + 8 * Math.sin(a));
+    const a = TAU * phase(t, 1 + (i % 2), i * 0.19), x = Math.round(214 + (46 + i * 5) * Math.cos(a)), y = Math.round(206 + i * 3 + 8 * Math.sin(a));
     bird(c, x, y, Math.floor(t * 144 + i), dark ? 0xd9b6c4 : 0xffffff, phase(t, 7, i * 0.17) > 0.5);
   }
 }
@@ -2532,7 +2556,7 @@ function rival(c, x, y, t, dark) {
 }
 
 function rally(c, dark, t) {
-  const p = RALLY[dark ? "dark" : "light"], frame = Math.round(t * 384) % 384, X = CAR_X.charCodeAt(frame) - 88, Y = CAR_Y.charCodeAt(frame) - 72, slow = Math.floor(t * 96);
+  const p = RALLY[dark ? "dark" : "light"], X = Math.round(tracked(CAR_X, t * 384)) - 88, Y = Math.round(tracked(CAR_Y, t * 384)) - 72, slow = Math.floor(t * 96), fall = Math.floor(t * 1536), rotor = Math.floor(t * 360);
   const carHides = (x, y) => x > 164 + X && x < 366 + X && y >= CAR_TOP(x - X) + Y;
   const signs = [0, 7.68].map((lag) => { const x = Math.round(ROAD_X(roadAge(t, lag))); return [x, Math.round(ROAD_Y(x))]; });
   const signHides = (x, y) => signs.some(([sx, sy]) => x > sx - 3 && x < sx + 23 && y > sy - 3 && (y < sy + 23 || (x > sx + 7 && x < sx + 14)));
@@ -2543,7 +2567,7 @@ function rally(c, dark, t) {
     for (let y = 92; y < 170; y++) {
       const low = y > 128, into = low ? (y - 128) / 41 : (y - 92) / 36, x = (low ? 474 : 483) - into * 1.6 + 0.8 * Math.sin(y / 7), w = low ? 1.4 + 2.6 * into : 0.6 + 1.5 * into;
       for (let i = -Math.round(w); i <= Math.round(w); i++) {
-        const strand = hash(i + 9, low ? 1 : 0, 610), n = hash(i + 9, ((Math.floor(y - slow * [0.75, 1, 1.25][Math.floor(strand * 3)]) % 24) + 24) % 24 >> 2, 611);
+        const strand = hash(i + 9, low ? 1 : 0, 610), n = hash(i + 9, ((Math.floor(y - fall * [0.75, 1, 1.25][Math.floor(strand * 3)]) % 24) + 24) % 24 >> 2, 611);
         if (Math.abs(i) >= w - 0.4 && n < 0.45) continue;
         c.set(x + i, y, mix(p.foam, dark ? 0x2f6fae : 0x8a7f9e, clamp(0.15 + 0.75 * n + 0.2 * strand)));
       }
@@ -2552,29 +2576,31 @@ function rally(c, dark, t) {
     for (let i = 0; i < 10; i++) { const k = phase(t, 12, i / 10); c.disk(472 + (hash(i, 0, 612) - 0.5) * 18 * (0.4 + k), 169 - 7 * k, 1 + 1.6 * k, p.foam, 0.36 * (1 - k)); }
     // Someone drives home along the terraces.
     const k = phase(t, 2), [hx, hy] = glide([[352, 158], [376, 161], [402, 156], [424, 151], [444, 148], [428, 139], [412, 145]], k); if (k > 0.03 && k < 0.97) { c.rect(hx, hy, 2, 1, 0xfff4c8); c.set(hx - 1, hy, 0xff6a4a); }
-    // Trawler rides out the weather in the right-hand channel.
+    // Trawler noses into the right-hand channel, thinks better of it and turns back.
     {
-      const go = track(t, [[0.04, 0], [0.92, 1]]), x = Math.round(526 - 300 * (go < 1 ? clamp((t - 0.04) / 0.88) : 1)), roll = Math.round(1.2 * sine(t, 12)), y = 174 + roll, tilt = Math.round(sine(t, 12, 0.2));
+      const [go, face, way] = trip(t, 0.01, 0.47, 0.56, 0.99), x = Math.round(526 - 76 * go), y = 174 + Math.round(1.2 * sine(t, 9)), tilt = Math.round(sine(t, 9, 0.2)), astern = Math.sign(face);
       const hull = dark ? 0x2a4a8a : 0x3a5a7a, white = dark ? 0xa8d0ec : 0xf6e2c8;
-      for (let j = 0; j < 5; j++) c.rect(x - 12 + j, y + j, 26 - j * 2, 1, j ? hull : white); c.rect(x + 8, y - 1 - (tilt > 0 ? 0 : 1), 6, 1, hull); c.rect(x - 12, y - 2, 3, 2, hull);
-      c.rect(x - 8, y - 6, 9, 6, white); c.rect(x - 7, y - 5, 7, 2, p.lamp); c.rect(x - 9, y - 7, 11, 1, 0xc84a44); c.line(x + 5, y - 11, x + 5, y, 0x2a2440); c.line(x + 5, y - 10, x + 13, y - 2, 0x2a2440); c.set(x + 5, y - 12, 0xff7a4a);
-      c.rect(x - 15 - (slow & 1), y + 4, 6, 1, p.foam); c.rect(x + 10, y + 4, 5, 1, p.foam, 0.7); for (let i = 0; i < 4; i++) c.rect(x + 16 + i * 5, y + 5, 3, 1, p.foam, 0.6 - i * 0.13);
-      if (sine(t, 12, 0.35) > 0.6) for (let i = 0; i < 5; i++) c.set(x - 14 - i, y + 1 - (i * 3) % 5, p.foam);
+      turned(c, x - 13, y - 12, 28, 17, face, (l) => {
+        for (let j = 0; j < 5; j++) l.rect(1 + j, 12 + j, 26 - j * 2, 1, j ? hull : white); l.rect(21, 11 - (tilt > 0 ? 0 : 1), 6, 1, hull); l.rect(1, 10, 3, 2, hull);
+        l.rect(5, 6, 9, 6, white); l.rect(6, 7, 7, 2, p.lamp); l.rect(4, 5, 11, 1, 0xc84a44); l.line(18, 1, 18, 12, 0x2a2440); l.line(18, 2, 26, 10, 0x2a2440); l.set(18, 0, 0xff7a4a);
+      });
+      c.rect(x - 2 - astern * (12 + (slow & 1)), y + 4, 6, 1, p.foam, Math.max(0.4, way)); c.rect(x - 2 + astern * 12, y + 4, 5, 1, p.foam, 0.7 * way); for (let i = 0; i < 4; i++) c.rect(x - 1 + astern * (17 + i * 5), y + 5, 3, 1, p.foam, way * (0.6 - i * 0.13));
+      if (go && sine(t, 9, 0.35) > 0.6) for (let i = 0; i < 5; i++) c.set(x - astern * (14 + i), y + 1 - (i * 3) % 5, p.foam, way);
     }
     // Seas break over the lighthouse rock; a moored skiff takes the place of the stray boulder.
     for (let q = 0; q < 2; q++) { const k2 = phase(t, 6, q * 0.5), e = Math.sin(Math.PI * clamp(k2 / 0.4)); if (k2 < 0.4) for (let i = 0; i < 16; i++) c.set((q ? 313 : 294) + (hash(i, q, 613) - 0.5) * 13, 155 - e * 11 * hash(i, q + 2, 613), p.foam, 1 - k2 * 1.6); }
     c.rect(291, 155, 27, 1, p.foam, 0.6 + 0.2 * Math.round(sine(t, 6)));
     const by = Math.round(0.8 * sine(t, 10)); c.rect(279, 153, 11, 6, dark ? 0x5fd8ee : 0xffd98f); c.rect(278, 155 + by, 13, 1, dark ? 0xc8f6ff : 0xfff0d2); c.rect(279, 156 + by, 11, 2, dark ? 0x1f3f7a : 0x7a3a48); c.line(284, 146 + by, 284, 155 + by, 0x2a2440); shape(c, [[285, 147 + by], [290, 154 + by], [285, 154 + by]], dark ? 0xa8d8ee : 0xfff0d8);
-    for (let i = 0; i < 4; i++) { const a = TAU * phase(t, 3, i * 0.21); bird(c, Math.round(302 + (17 + i * 3) * Math.cos(a)), Math.round(112 + i * 3 + 6 * Math.sin(a)), Math.floor(t * 128 + i), dark ? 0xd8f4ff : 0x3a2a48, i % 2 === 0); }
-    // The lamp turns once every eight seconds.
-    const a = TAU * phase(Math.floor(t * 128) / 128, 3), reach = Math.cos(a) * 54, near = Math.sin(a);
+    for (let i = 0; i < 4; i++) { const a = TAU * phase(t, 2, i * 0.21); bird(c, Math.round(302 + (17 + i * 3) * Math.cos(a)), Math.round(112 + i * 3 + 6 * Math.sin(a)), Math.floor(t * 128 + i), dark ? 0xd8f4ff : 0x3a2a48, i % 2 === 0); }
+    // The lamp turns once every twelve seconds.
+    const a = TAU * phase(t, 3), reach = Math.cos(a) * 54, near = Math.sin(a);
     for (let q = 3; q < Math.abs(reach); q++) for (let j = -q * 0.07; j <= q * 0.07; j++) c.set(303 + Math.sign(reach) * q, 114 + j, 0xfff2c0, (dark ? 0.55 : 0.4) * (1 - q / 56));
     if (near > 0.8) { c.rect(300, 113, 7, 2, 0xffffff); c.rect(302, 111, 3, 6, 0xffffff); }
   });
 
   // Viaduct traffic, tunnel to tunnel.
   [[1, 0.02, 0], [1, 0.31, 1], [-1, 0.12, 0], [1, 0.55, 2], [-1, 0.47, 1], [-1, 0.74, 2], [1, 0.8, 0]].forEach(([dir, at, kind], i) => {
-    const k = event(t, at, 0.26);
+    const k = event(t, at, 0.38);
     if (k < 0) return;
     const long = [6, 13, 9][kind], x = Math.round(dir > 0 ? 70 + 119 * k : 189 - 119 * k), y = Math.round(110 + (x - 76) * 0.12) - (dir > 0 ? 0 : 1), tone = mix([0xd8504a, 0xf0e2c8, 0x3f8a9a, 0xe0a040][(i + kind) % 4], dark ? 0x0e2450 : 0x4a4060, 0.3);
     for (let q = 0; q < long; q++) { const px = x + q - (long >> 1); if (px < 72 || px > 187) continue; const h = kind === 1 ? 5 : kind === 2 ? (q > 6 === dir > 0 ? 3 : 5) : q > 0 && q < 5 ? 3 : 2; c.rect(px, y - h, 1, h, tone); if (h > 2 && q % 2) c.set(px, y - h + 1, kind === 2 && h === 5 ? tone : 0xffe0a0); c.set(px, y - 1, q % 4 === 1 ? 0x14182c : tone); }
@@ -2590,9 +2616,9 @@ function rally(c, dark, t) {
     shape(c, [[x - 12, y], [x - 8, y - 4], [x + 3, y - 5], [x + 9, y - 1], [x + 8, y + 4], [x - 7, y + 5], [x - 12, y + 3]], k);
     shape(c, [[x - 11, y], [x - 7, y - 3], [x + 3, y - 4], [x + 8, y - 1], [x + 7, y + 3], [x - 7, y + 4], [x - 11, y + 3]], white);
     c.rect(x - 9, y + 2, 17, 2, red); c.rect(x - 10, y - 1, 5, 3, dark ? 0x5fc8e8 : 0x5a7a9a); c.rect(x - 9, y - 2, 4, 1, 0xdff6ff); c.rect(x - 3, y - 2, 4, 3, dark ? 0x3a78a8 : 0x4a5a80);
-    c.rect(x + 8, y - 1, 15, 2, white); c.rect(x + 8, y + 1, 11, 1, red); c.rect(x + 21, y - 5, 3, 7, red); const tr = slow & 1; c.line(x + 23 - (tr ? 0 : 2), y - 5 + (tr ? -2 : 0), x + 23 + (tr ? 0 : 2), y - 5 + (tr ? 2 : 0), k);
+    c.rect(x + 8, y - 1, 15, 2, white); c.rect(x + 8, y + 1, 11, 1, red); c.rect(x + 21, y - 5, 3, 7, red); const tr = rotor & 1; c.line(x + 23 - (tr ? 0 : 2), y - 5 + (tr ? -2 : 0), x + 23 + (tr ? 0 : 2), y - 5 + (tr ? 2 : 0), k);
     c.line(x - 9, y + 7, x + 6, y + 7, k); c.line(x - 5, y + 5, x - 6, y + 7, k); c.line(x + 3, y + 4, x + 4, y + 7, k); c.rect(x - 11, y + 4, 4, 3, k); c.set(x - 12, y + 5, dark ? 0xffffff : 0x9fd0e0);
-    c.rect(x - 1, y - 7, 2, 3, k); const span = [20, 13, 17, 9][slow & 3]; c.rect(x - span, y - 8, span * 2, 1, k, 0.75); c.rect(x - (span >> 1), y - 8, span, 1, white, 0.6);
+    c.rect(x - 1, y - 7, 2, 3, k); const span = [20, 13, 17, 9][rotor & 3]; c.rect(x - 20, y - 8, 40, 1, k, 0.5); c.rect(x - span, y - 8, span * 2, 1, k, 0.4); c.rect(x - (span >> 1), y - 8, span, 1, white, 0.35);
     if (phase(t, 16) < 0.4) c.set(x + 23, y - 6, 0xff6a4a);
   }
 
@@ -2617,7 +2643,7 @@ function rally(c, dark, t) {
 
   // A blue rival closes in twice, then loses the line in the spray.
   {
-    const x = Math.round(track(t, [[0.18, -96], [0.33, 14], [0.4, 22], [0.52, -96], [0.66, -96], [0.8, 4], [0.86, 10], [0.96, -96]])), y = 170 + Math.round(0.6 * sine(t, 48));
+    const x = Math.round(track(t, [[0.1, -96], [0.33, 14], [0.41, 22], [0.57, -96], [0.6, -96], [0.78, 4], [0.84, 10], [0.99, -96]])), y = 170 + Math.round(0.6 * sine(t, 48));
     if (x > -80) {
       for (let q = 0; q < 46; q++) for (let j = -q * 0.1; j <= q * 0.13; j++) if (x + 72 + q < 164 + X) c.set(x + 72 + q, y + 30 + q * 0.2 + j, 0xffeeb0, (dark ? 0.32 : 0.22) * (1 - q / 46));
       rival(c, x, y, t, dark);
@@ -2630,7 +2656,7 @@ function rally(c, dark, t) {
     const at = (x, y) => [x + X, y + Y], whip = sine(t, 24) * 1.5;
     for (let q = 0; q < 15; q++) { const [x, y] = at(231 - q * q * 0.05 - whip * q / 15, 156 - q); c.set(x, y, 0x14101e); if (q > 10) { c.rect(x - 5 - Math.round(whip), y, 5, 1, q % 2 ? 0xffd24a : 0xf6f2e8); } }
     const sweep = 0.5 - 0.5 * Math.cos(TAU * phase(t, 16)), [wx, wy] = at(293, 182), a = lerp(3.25, 4.02, sweep); for (let q = 4; q < 20; q++) c.set(wx + Math.cos(a) * q * 1.15, wy + Math.sin(a) * q, 0x0c0a16);
-    for (const s of [0.055, 0.21, 0.37, 0.49, 0.71, 0.88]) { const k = event(t, s, 0.022); if (k < 0) continue; const [x, y] = at(171, 214), n = 9 * Math.sin(Math.PI * k); for (let q = 0; q < n; q++) for (let j = -2 + q / 4; j <= 2 - q / 4; j++) c.set(x - q, y + j, q < 3 ? 0xfff6d0 : q < 6 ? 0xffb03c : 0xf0602c); }
+    for (const s of [0.055, 0.21, 0.37, 0.49, 0.71, 0.88]) { const k = event(t, s, 0.015); if (k < 0) continue; const [x, y] = at(171, 214), n = 9 * Math.sin(Math.PI * k); for (let q = 0; q < n; q++) for (let j = -2 + q / 4; j <= 2 - q / 4; j++) c.set(x - q, y + j, q < 3 ? 0xfff6d0 : q < 6 ? 0xffb03c : 0xf0602c); }
     // Water peels off in ballistic beads and torn sheets. Pixels here already change every frame.
     for (const [ox, oy, long, high, n] of [[186, 222, 70, 21, 34], [276, 229, 40, 12, 16]]) for (let i = 0; i < n; i++) {
       const k = phase(t, 40 + (i % 5) * 4, hash(i, ox, 622)), v = 0.45 + 0.55 * hash(i, ox, 623), [x, y] = at(ox - long * v * k, oy - high * v * 4 * k * (1 - k) * (0.4 + 0.6 * hash(i, ox, 624)) + 5 * k);

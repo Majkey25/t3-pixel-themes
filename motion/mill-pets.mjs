@@ -1,4 +1,4 @@
-// The mill scene loops in 24 s. The two animal chases use a separate, much
+// The mill scene loops in 36 s. The two animal chases use a separate, much
 // longer clock so the dog doesn't run past every time the sails turn.
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -66,7 +66,7 @@ export async function millPets(css) {
   }
 
   // Draw the same transparent sprites in posters and exported GIFs. The app
-  // paints the layer itself, so the 24-second background stays animal-free.
+  // paints the layer itself, so the 36-second background stays animal-free.
   function draw(rgb, timeMs = null) {
     let i = previewFrame;
     if (timeMs != null) {

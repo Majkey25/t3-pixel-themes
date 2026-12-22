@@ -12,7 +12,7 @@
 //
 // CLI:
 //   node lighthouse.mjs previews [phase]   writes day.png and night.png (2x) beside this file
-//   node lighthouse.mjs raw day|night      rgb24 frames on stdout, 24 fps
+//   node lighthouse.mjs raw day|night      rgb24 frames on stdout, 30 fps
 //   node lighthouse.mjs check [day|night]  loop, seam and motion report
 
 import { deflateSync, crc32 } from "node:zlib";
@@ -20,7 +20,8 @@ import { writeFileSync } from "node:fs";
 
 export const W = 512;
 export const H = 288;
-export const SECONDS = 24;
+export const SECONDS = 36;
+const BEATS = 24; // spray and runnels are timed in beats of one and a half seconds
 
 const N = W * H;
 const TAU = Math.PI * 2;
@@ -379,8 +380,8 @@ function drawMeteor(f, S, p) {
 
 // ---------------------------------------------------------------- clouds
 
-// Clouds drift on a conveyor. Over one loop every cloud moves exactly one slot to the left while
-// its puffs morph into the next slot's puffs, so real slow drift still closes the loop.
+// A cloud keeps its place in the sky. Each puff swells on the windward side, drifts through at about
+// a pixel per second and thins out, so the bank billows without ever jumping back.
 function makeCloud(seed, w, h, count) {
   const puffs = [];
   for (let j = 0; j < count; j++) {
@@ -396,24 +397,23 @@ function makeCloud(seed, w, h, count) {
   return puffs;
 }
 
-function conveyor(slots, seed, count) {
-  const clouds = slots.map(([x, y, w, h], i) => ({ x, y, w, h, puffs: makeCloud(seed + i, w, h, count) }));
-  return (p) => clouds.slice(0, -1).map((a, i) => {
-    const b = clouds[i + 1];
-    return {
-      x: Math.round(lerp(a.x, b.x, p)),
-      y: Math.round(lerp(a.y, b.y, p)),
-      h: lerp(a.h, b.h, p),
-      puffs: a.puffs.map((q, j) => q.map((v, k) => lerp(v, b.puffs[j][k], p))),
-    };
-  });
+const DRIFT = 42; // pixels a puff travels per loop
+function billow(slots, seed, count) {
+  const clouds = slots.map(([x, y, w, h], i) => ({ x, y, h, puffs: makeCloud(seed + i, w, h, Math.round(count * 1.3)) }));
+  return (p) => clouds.map(({ x, y, h, puffs }, i) => ({
+    x, y, h,
+    puffs: puffs.map(([dx, dy, q, z], j) => {
+      const u = frac(p + hash(j, 4, seed + i));
+      return [dx + DRIFT * (0.5 - u), dy, q * smooth(0, 0.24, u) * (1 - smooth(0.76, 1, u)), z];
+    }).filter((q) => q[2] > 0.7),
+  }));
 }
 
-const cloudBand = conveyor([
+const cloudBand = billow([
   [672, 132, 120, 34], [548, 138, 170, 74], [424, 146, 118, 34], [318, 150, 84, 15],
   [218, 147, 86, 17], [112, 142, 120, 40], [2, 134, 150, 62], [-150, 128, 150, 44],
 ], 300, 46);
-const farBand = conveyor(
+const farBand = billow(
   Array.from({ length: 18 }, (_, i) => [572 - i * 36, 163, 62, 11 + 13 * hash(i, 0, 77) * (i > 7 && i < 12 ? 0.6 : 1)]), 500, 12);
 
 // The hanging underside of a cloud, drawn once in offsets from its center.
@@ -476,31 +476,26 @@ function drawCloud(f, c, r, orb, alpha = 1) {
 }
 drawCloud.shade = new Float32Array(N);
 
-// Thin high strokes, also on a conveyor.
+// Thin high strokes. Each filament is combed out, slides along the wind and dissolves again.
 const CIRRUS = [[640, 30, 120], [508, 22, 150], [372, 34, 96], [262, 20, 120], [150, 38, 84], [40, 24, 130], [-120, 32, 120]];
 function drawCirrus(f, S, p) {
-  for (let i = 0; i + 1 < CIRRUS.length; i++) {
-    const a = CIRRUS[i];
-    const b = CIRRUS[i + 1];
-    const x0 = Math.round(lerp(a[0], b[0], p));
-    const y0 = Math.round(lerp(a[1], b[1], p));
-    const w = lerp(a[2], b[2], p);
+  CIRRUS.forEach(([x0, y0, w], i) => {
     for (let k = 0; k < 5; k++) {
-      const s = lerp(hash(i, k, 71), hash(i + 1, k, 71), p);
-      const len = w * (0.25 + 0.55 * s);
-      const sx = x0 + (lerp(hash(i, k, 72), hash(i + 1, k, 72), p) - 0.5) * w * 0.7;
+      const age = frac(p + hash(i, k, 74));
+      const len = w * (0.25 + 0.55 * hash(i, k, 71)) * smooth(0, 0.3, age) * (1 - smooth(0.7, 1, age));
+      const sx = x0 + (hash(i, k, 72) - 0.5) * w * 0.7 + 30 * (0.5 - age);
       const sy = y0 + [-6, -2, 0, 4, 7][k];
-      const bow = lerp(hash(i, k, 73), hash(i + 1, k, 73), p) * 3.4 - 0.6;
+      const bow = hash(i, k, 73) * 3.4 - 0.6;
       for (let x = Math.round(sx - len / 2); x < sx + len / 2; x++) {
-        const e = 1 - Math.abs((x - sx) / (len / 2));
-        // Each filament arches and flicks up where the wind combs its tail.
         const u = (x - sx) / (len / 2);
+        const e = 1 - Math.abs(u);
+        // Each filament arches and flicks up where the wind combs its tail.
         const yy = Math.round(sy + bow * u * u - 2.2 * Math.max(0, u - 0.45));
         blend(f, x, yy, S.P.cirrus[k & 1], e > 0.35 ? 0.62 : 0.34);
         if (e > 0.6 && k % 2 === 0) blend(f, x, yy + 1, S.P.cirrus[0], 0.4);
       }
     }
-  }
+  });
 }
 
 // ---------------------------------------------------------------- distant coast
@@ -1344,7 +1339,7 @@ function makeFlora() {
 }
 
 // Wind lean in pixels for a blade of height h. Gusts travel right to left across the scene.
-const gust = (p, x, ph) => 0.62 + 0.28 * wave(p, 7, x / 210 + ph * 0.12) + 0.2 * wave(p, 17, x / 90 + ph * 0.3);
+const gust = (p, x, ph) => 0.62 + 0.28 * wave(p, 5, x / 210 + ph * 0.12) + 0.2 * wave(p, 11, x / 90 + ph * 0.3);
 
 function drawTuft(f, r, t, p) {
   const g = gust(p, t.x, t.ph);
@@ -1496,7 +1491,7 @@ function profile(f, P, S, h, b, X0, Zq, q, k, p, body) {
 function drawBurst(f, S, p, front) {
   const { P } = S;
   for (let k = 0; k < WAVES; k++) {
-    const t = frac(sinceWave(p, k) - (HIT * LIFE) / WAVES + 0.004) * SECONDS;
+    const t = frac(sinceWave(p, k) - (HIT * LIFE) / WAVES + 0.004) * BEATS;
     if (t > 3) continue;
     const size = SIZES[k];
     if (!front) {
@@ -1574,7 +1569,7 @@ function drawPlume(f, r, puffs, p) {
 const RUNNELS = [[[240, 246], [243, 250], [246, 256]], [[229, 232], [232, 240], [235, 248]], [[218, 240], [220, 248], [223, 258]], [[206, 232], [209, 242], [211, 252]]];
 function drawRunnels(f, S, p) {
   for (let k = 0; k < WAVES; k++) {
-    const t = frac(sinceWave(p, k) - (HIT * LIFE + 0.1) / WAVES) * SECONDS;
+    const t = frac(sinceWave(p, k) - (HIT * LIFE + 0.1) / WAVES) * BEATS;
     if (t > 4.4) continue;
     RUNNELS.forEach((pts, j) => {
       const at = t - j * 0.18;
@@ -1759,17 +1754,20 @@ function warmGround(L, S) {
 // ---------------------------------------------------------------- boat
 
 function drawBoat(f, S, p) {
-  // A ketch runs before the wind once per loop. It appears behind the right pillar of the stack,
-  // crosses the arch, and slips behind the tower, so the wrap is never seen.
+  // A ketch tacks to and fro across the bay at her own length every eight seconds. She rounds up at
+  // each end, so the hull and sails narrow before they open on the other side.
   const { P, ap, solid } = S;
-  const u = frac(p + 0.45);
-  const x0 = Math.round(lerp(501, 110, u));
-  const wl = Math.round(lerp(186, 190, u));
+  const x0 = Math.round(364 + 27 * Math.asin(0.985 * wave(p, 1)));
+  // The drawing has its bow to the left. Scale it to -1 when she heads right.
+  const heading = -wave(p, 1, 0.25);
+  const scale = Math.sign(heading || 1) * Math.max(0.22, smooth(0, 0.34, Math.abs(heading)));
+  const across = (dx) => x0 + Math.round(dx * scale);
+  const wl = 188;
   const bob = Math.round(0.9 * wave(p, 9, 0.2) + 0.5 * wave(p, 14, 0.6));
   const heel = 0.05 + 0.035 * wave(p, 8, 0.4);
   const base = wl + bob;
   const px = (x, y, c) => {
-    const X = Math.round(x + (base - y) * -heel);
+    const X = across(x - x0 + (base - y) * -heel);
     const i = y * W + X;
     if (X >= 0 && X < W && y < wl + 1 && !solid[i]) f[i] = c;
   };
@@ -1808,7 +1806,7 @@ function drawBoat(f, S, p) {
   };
   for (let i = -16; i < 34; i++) {
     const n = noise((x0 + i) / 3, wl, 421) + 0.24 * wave(p, 24, i * 0.13);
-    if (n > (i < -9 ? 0.2 : i < 15 ? 0.62 : 0.5 + i * 0.012)) water(x0 + i, wl + (i > 14 ? 1 : 0), P.foam[i < -9 ? 3 : 2], 1);
+    if (n > (i < -9 ? 0.2 : i < 15 ? 0.62 : 0.5 + i * 0.012)) water(across(i), wl + (i > 14 ? 1 : 0), P.foam[i < -9 ? 3 : 2], 1);
   }
   // Mirrored sails and hull, broken into dashes that slide with the swell.
   for (let y = 1; y < 17; y++) {
@@ -1816,7 +1814,7 @@ function drawBoat(f, S, p) {
     const w = y < 4 ? 13 : 11 - y * 0.55;
     for (let i = -Math.round(w); i <= w * 0.9; i++) {
       if (noise((i + 40) / 5, y / 1.2 + 3 * wave(p, 4, y * 0.08), 422) < 0.42 + y * 0.012) continue;
-      water(x0 + i + slip, wl + 1 + y, y < 4 ? P.door[0] : P.sail[ap === "day" ? 2 : 1], 0.5 - y * 0.018);
+      water(across(i) + slip, wl + 1 + y, y < 4 ? P.door[0] : P.sail[ap === "day" ? 2 : 1], 0.5 - y * 0.018);
     }
   }
   if (ap === "night") {
@@ -1829,7 +1827,7 @@ function drawBoat(f, S, p) {
       const slip = Math.round(1.4 * wave(p, 13, y * 0.31));
       if ((y + Math.round(wave(p, 6))) % 3 === 0) continue;
       const half = y < 6 ? 1 : 2;
-      for (let i = -half; i <= half; i++) water(x0 + 14 + i + slip, wl + y, P.window[y < 6 ? 1 : 0], 0.72 - y * 0.034);
+      for (let i = -half; i <= half; i++) water(across(14) + i + slip, wl + y, P.window[y < 6 ? 1 : 0], 0.72 - y * 0.034);
     }
   }
 }
@@ -1884,7 +1882,7 @@ function drawFlag(f, S, p) {
   const len = 21;
   for (let k = 0; k < len; k++) {
     const u = k / len;
-    const cyc = 34 * p - u * 0.95;
+    const cyc = 28 * p - u * 0.95;
     const dy = Math.round(Math.sin(TAU * cyc) * (0.4 + u * 1.5) + u * 1.6);
     const slope = Math.cos(TAU * cyc);
     const tall = Math.round(8 * (1 - u) + 2);
@@ -1903,7 +1901,7 @@ function drawLaundry(f, S, p) {
   items.forEach(([x0, w, h, r, tone], n) => {
     for (let j = 0; j < h; j++) {
       const u = j / h;
-      const push = Math.round(-(0.9 + 0.75 * wave(p, 26, n * 0.27 - u * 0.25) + 0.4 * wave(p, 9, n * 0.2)) * u * h * 0.42);
+      const push = Math.round(-(0.9 + 0.75 * wave(p, 16, n * 0.27 - u * 0.25) + 0.4 * wave(p, 9, n * 0.2)) * u * h * 0.42);
       for (let i = 0; i < w; i++) {
         const fold = Math.sin(i * 1.9 + n + u * 1.2) > 0.4 ? -1 : 0;
         const tail = n === 1 && j > 6 && i === 2;
@@ -1996,8 +1994,6 @@ function renderFrame(ap, phase) {
   const S = scene(ap);
   const { P } = S;
   const night = ap === "night";
-  // Water is animated on twos (12 fps); it reads as hand-drawn and halves the changed area.
-  const p2 = Math.floor(p * SECONDS * 12 + 1e-6) / (SECONDS * 12);
   const f = S.sky.slice();
   if (night) {
     drawStars(f, S, p);
@@ -2008,11 +2004,11 @@ function renderFrame(ap, phase) {
   for (const c of farBand(p)) drawCloud(f, c, P.cloudFar, ORB[ap]);
   for (const c of cloudBand(p)) drawCloud(f, c, P.cloud, ORB[ap]);
   S.far.over(f);
-  drawSea(f, S, p2);
+  drawSea(f, S, p);
   if (night && traceBeams(p, true)) applyBeam(f, S, true);
   drawBoat(f, S, p);
   S.stack.over(f);
-  drawBreakers(f, S, p2);
+  drawBreakers(f, S, p);
   drawSmoke(f, S, p);
   S.land.over(f);
   drawRunnels(f, S, p);
@@ -2081,7 +2077,7 @@ function png(rgb, s) {
 }
 
 function check(appearances) {
-  const n = SECONDS * 24;
+  const n = SECONDS * 30;
   const report = {};
   for (const ap of appearances) {
     const first = renderRGB(ap, 0);
@@ -2118,7 +2114,7 @@ function check(appearances) {
 if (import.meta.main) {
   const [cmd, arg] = process.argv.slice(2);
   if (cmd === "previews") for (const ap of ["day", "night"]) writeFileSync(new URL(`${ap}.png`, import.meta.url), png(renderRGB(ap, Number(arg ?? 0)), 2));
-  else if (cmd === "raw") for (let i = 0; i < SECONDS * 24; i++) process.stdout.write(renderRGB(arg, i / (SECONDS * 24)));
+  else if (cmd === "raw") for (let i = 0; i < SECONDS * 30; i++) process.stdout.write(renderRGB(arg, i / (SECONDS * 30)));
   else if (cmd === "check") console.log(JSON.stringify(check(arg ? [arg] : ["day", "night"]), null, 2));
   else {
     console.error("usage: node lighthouse.mjs previews [phase] | raw day|night | check [day|night]");
