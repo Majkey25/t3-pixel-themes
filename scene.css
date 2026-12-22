@@ -1,0 +1,70 @@
+/* Keep the scene fixed while the Files panel slides over it. */
+@property --lc-width{syntax:"<length>";inherits:true;initial-value:0px}
+main[data-slot=sidebar-inset]:has([data-workspace-area=conversation]){container-type:inline-size}
+main[data-slot=sidebar-inset]>*:has([data-workspace-area=conversation]),
+main[data-slot=sidebar-inset]>[data-workspace-area=conversation]{--lc-width:100cqw}
+
+[data-workspace-area=conversation]{
+  --lc-still:__LIGHT__;--lc-side:0;
+  position:relative;isolation:isolate;container-type:size;overflow-x:clip;
+  background:var(--app-theme-canvas) var(--lc-still) center/0 0 no-repeat!important
+}
+.dark [data-workspace-area=conversation]{--lc-still:__DARK__;--lc-side:1}
+[data-workspace-area=conversation]::before{
+  --view:max(100cqw,var(--lc-width,0px));
+  --scene:max(var(--view),__ASPECT__cqh);
+  __OFFSET__
+  content:"";position:absolute;inset:0 auto 0 0;width:var(--view);
+  z-index:-1;pointer-events:none;image-rendering:__RENDER__;
+  background:var(--lc-still) var(--offset) __FOCUS__% / var(--scene) auto no-repeat
+}
+__WIDE__
+@media(prefers-reduced-motion:no-preference){
+  [data-workspace-area=conversation]::before{
+    /* The two halves of the WebP are synchronous day and night views. */
+    background-image:var(--theme-background-image,none),var(--lc-still);
+    background-size:calc(2 * var(--scene)) auto,var(--scene) auto;
+    background-position:calc(var(--offset) - var(--lc-side)*var(--scene)) __FOCUS__%,var(--offset) __FOCUS__%
+  }
+}
+[data-workspace-area=conversation] .messages-timeline-scroll{background:transparent!important;backdrop-filter:none!important}
+[data-chat-header]{border-bottom:1px solid color-mix(in srgb,var(--app-theme-accent) 48%,var(--app-theme-toolbar-border))}
+[data-sidebar-row][aria-current=page]{
+  background:var(--app-theme-sidebar-row-active)!important;
+  box-shadow:inset 3px 0 var(--app-theme-accent)
+}
+[data-user-message-bubble]{
+  background:var(--app-theme-message-surface);
+  border-inline-start:3px solid var(--app-theme-accent);
+  border-radius:var(--ph-radius) var(--ph-radius) 4px var(--ph-radius)
+}
+[data-message-role=assistant] div.chat-markdown:not(.chat-markdown *){
+  width:fit-content;max-width:100%;background:var(--app-theme-surface);
+  border-radius:var(--ph-radius) var(--ph-radius) var(--ph-radius) 4px;
+  padding:6px 12px;box-shadow:0 1px 5px #03122520;
+  &:has(.chat-markdown-codeblock,.chat-markdown-table-container,.chat-markdown-mermaid){width:100%}
+}
+.chat-markdown-codeblock{background:var(--app-theme-code-background);border:1px solid var(--app-theme-border);border-radius:8px}
+[data-chat-composer-stack] [data-inline]>h1{
+  width:fit-content;max-width:100%;margin-inline:auto;
+  background:var(--app-theme-surface);border-radius:var(--ph-radius);padding:5px 12px
+}
+[data-slot=composer-host],[data-chat-composer-surface],[data-chat-composer-main-surface]{
+  background:var(--app-theme-input)!important;border-radius:var(--ph-radius);backdrop-filter:none!important
+}
+[data-chat-composer-main-surface]{
+  box-shadow:inset 0 0 0 1px var(--app-theme-icon-muted);
+  &:focus-within{outline:2px solid var(--app-theme-focus);outline-offset:-2px}
+}
+[data-slot=dialog-popup],[data-slot=popover-popup],[data-slot=menu-popup],[data-slot=tooltip-popup],[data-thread-details-card]{
+  border:1px solid var(--app-theme-border);border-radius:var(--ph-radius)
+}
+[data-slot=input],[data-slot=select-trigger]{border-radius:var(--ph-small)}
+[data-slot=button]:focus-visible,[data-slot=input]:focus-visible,[data-slot=select-trigger]:focus-visible{
+  outline:2px solid var(--app-theme-focus);outline-offset:2px
+}
+@media(forced-colors:none){
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb,[data-slot=scroll-area-thumb]{background:var(--app-theme-terminal-scrollbar);border-radius:8px}
+  ::-webkit-scrollbar-thumb:hover,[data-slot=scroll-area-thumb]:hover{background:var(--app-theme-terminal-scrollbar-hover)}
+}

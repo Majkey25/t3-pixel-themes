@@ -1,5 +1,6 @@
 """Build the four standalone Fallout Terminal themes from one set of controls."""
 from pathlib import Path
+import re
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
@@ -74,12 +75,23 @@ def palette(hue, light):
     return {**{key: ramp[i] for key, i in roles.items()}, **semantic}
 
 
+def data_url(svg):
+    svg = re.sub(r">\s+<", "><", " ".join(svg.split())).replace('"', "'")
+    data = quote(svg, safe=" /,:;=-_.()'<>!*+@{}").replace("<style", "%3Cstyle").replace("</style", "%3C/style")
+    return f'url("data:image/svg+xml,{data}")'
+
+
 def terminal_theme(hue):
     css = (ROOT / "terminal.css").read_text(encoding="utf-8")
-    for name in ("dial", "beacon"):
-        svg = (ROOT / "assets" / f"terminal-{name}.svg").read_text(encoding="utf-8")
-        data = quote(" ".join(svg.split()), safe="/,:;=-_.()")
-        css = css.replace(f"__{name.upper()}__", f'url("data:image/svg+xml,{data}")')
+    for path in sorted((ROOT / "assets").glob("terminal-*.svg")):
+        svg = path.read_text(encoding="utf-8").replace("__HOT__", "#" + RAMPS[hue][9])
+        name = path.stem.removeprefix("terminal-").replace("-", "_").upper()
+        # An SVG background ignores the reduced-motion setting, so it needs a still copy.
+        still = re.sub(r"<!--live-->.*?<!--/live-->", "", svg, flags=re.S)
+        svg = re.sub(r"<!--/?live-->", "", svg)
+        css = css.replace(f"__{name}__", data_url(svg)).replace(f"__{name}_STILL__", data_url(still))
+    if "__" in css:
+        raise ValueError("Unknown artwork in terminal.css")
     return {
         "version": 1, "id": "fallout-terminal-" + hue,
         "name": "Fallout Terminal " + hue.title(), "appearance": "dark",

@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Pixel Horizons | T3 Code themes and Fallout Terminal</title>
+    <title>Pixel Horizons | Lighthouse Cove and other T3 Code themes</title>
     <meta
       name="description"
-      content="Try 24 T3 Code themes by Majkey25. Preview the four colors of Fallout Terminal or explore 20 animated scenes in light and dark mode."
+      content="Try 32 T3 Code themes by Majkey25. Explore animated Van Gogh paintings, Lighthouse Cove, Fallout Terminal and the Pixel Horizons gallery."
     />
     <meta name="theme-color" content="#13161d" />
     <meta
       property="og:image"
-      content="https://majkey25.github.io/t3-pixel-themes/assets/scenes/pixel-horizons-windmill-meadow-dark.png"
+      content="https://majkey25.github.io/t3-pixel-themes/assets/scenes/pixel-horizons-lighthouse-cove-sea-glass-dark.png"
     />
     <link rel="icon" href="assets/mark.svg" />
     <link rel="preload" href="assets/Jersey10-Regular.ttf" as="font" type="font/ttf" crossorigin />
@@ -39,9 +39,7 @@
       <symbol id="code" viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 4l-4 16" /></symbol>
     </svg>
     <header>
-      <a class="brand" href="./"
-        ><img src="assets/mark.svg" alt="" width="43" height="43" />Pixel Horizons</a
-      >
+      <a class="brand" href="./"><img src="assets/mark.svg" alt="" width="43" height="43" />Pixel Horizons</a>
       <nav aria-label="Resources">
         <button id="install">How to install</button>
         <a href="https://github.com/Majkey25/t3-pixel-themes"
@@ -58,8 +56,8 @@
           <div class="screen">
             <img
               id="poster"
-              src="assets/scenes/pixel-horizons-cloudwake-light.png"
-              alt="Cloudwake"
+              src="assets/scenes/pixel-horizons-lighthouse-cove-sea-glass-light.png"
+              alt="Lighthouse Cove in Sea Glass"
               width="512"
               height="288"
               fetchpriority="high"
@@ -81,7 +79,7 @@
         </div>
         <div class="details">
           <div class="sequence">
-            <span id="counter">01 / 24</span
+            <span id="counter">01 / 23</span
             ><button aria-label="Previous theme" id="previous">
               <svg><use href="#prev" /></svg></button
             ><button aria-label="Next theme" id="forward">
@@ -89,12 +87,13 @@
             </button>
           </div>
           <div class="story" aria-live="polite">
-            <h1 id="name">Cloudwake</h1>
+            <h1 id="name">Lighthouse Cove</h1>
             <p id="description">
-              A humpback glides through a sea of clouds. On a floating island, the lighthouse keeper watches its glowing fins pass the falls.
+              A green tide breaks on the rocks below the keeper’s cottage. At night, the beam sweeps across
+              the bay.
             </p>
           </div>
-          <div id="phosphors" role="group" aria-label="Terminal color" hidden></div>
+          <div id="colors" role="group" aria-label="Theme color" hidden></div>
           <div class="modes" role="group" aria-label="Appearance">
             <button aria-pressed="true" data-mode="light">
               <svg><use href="#sun" /></svg>Light
@@ -103,10 +102,14 @@
               <svg><use href="#moon" /></svg>Dark
             </button>
           </div>
-          <a class="primary" id="single" href="downloads/pixel-horizons-cloudwake.zip" download
+          <a
+            class="primary"
+            id="single"
+            href="downloads/pixel-horizons-lighthouse-cove-sea-glass.zip"
+            download
             ><svg><use href="#download" /></svg>Download theme</a
           >
-          <a id="family" href="downloads/fallout-terminal.zip" download hidden>Download all four colors</a>
+          <a id="family" href="downloads/lighthouse-cove.zip" download hidden>Download all four colors</a>
           <p id="error" role="status" hidden></p>
         </div>
       </section>
@@ -145,11 +148,20 @@
           each WebP next to its JSON with the original name.
         </li>
         <li>
-          In T3 Code settings, choose a theme and select Light or Dark. For animated scenes, check
-          your reduced motion preference if you see a still image.
+          In T3 Code settings, choose a theme and select Light or Dark. For animated scenes, check your
+          reduced motion preference if you see a still image.
         </li>
       </ol>
-      <p>Fallout Terminal comes in four colors. Each color uses one JSON file, as do Matrix Afterimage and Pixel Quest Enhanced.</p>
+      <p>
+        Each Lighthouse Cove color has its own JSON and WebP pair. Fallout Terminal, Matrix Afterimage and
+        Pixel Quest Enhanced need only their JSON files.
+      </p>
+      <p>
+        For one card per series, use the
+        <a href="downloads/theme-collections.zip" download>optional import pack</a>. Import its JSON files
+        together in T3 Code. Imported themes use compact animations. Folder installation gives you the full
+        WebP loops on separate cards.
+      </p>
       <a class="primary" href="downloads/pixel-horizons.zip" download
         ><svg><use href="#download" /></svg>Download all themes</a
       >

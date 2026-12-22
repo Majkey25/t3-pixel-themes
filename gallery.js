@@ -2,137 +2,208 @@ import { createSimulator } from "./simulator.js";
 
 const scenes = [
   [
+    "lighthouse-cove-sea-glass",
+    "Lighthouse Cove · Sea Glass",
+    "A green tide breaks on the rocks below the keeper’s cottage. At night, the beam sweeps across the bay.",
+    "#74e0c6",
+  ],
+  [
+    "lighthouse-cove-sun-gold",
+    "Lighthouse Cove · Sun Gold",
+    "Gold catches the edges of the cliffs and the crests of the waves. After dark, follow the beam out to sea.",
+    "#ffcf6e",
+  ],
+  [
+    "lighthouse-cove-coral",
+    "Lighthouse Cove · Coral",
+    "A coral sky warms the white tower. After sunset, the windows of the keeper’s cottage light up.",
+    "#ff9f8b",
+  ],
+  [
+    "lighthouse-cove-violet",
+    "Lighthouse Cove · Violet",
+    "The tower looks out over a violet horizon. Stars appear above the lantern room as the sea turns indigo.",
+    "#c2adff",
+  ],
+  [
+    "van-gogh-starry-night",
+    "The Starry Night",
+    "The currents above Saint-Rémy curl around the stars. A tall cypress stands between the sky and the lights of the village.",
+    "#ffce59",
+    "Stars",
+  ],
+  [
+    "van-gogh-cafe-terrace",
+    "Café Terrace at Night",
+    "Moths circle the café lamp. Watch a black cat stop on the cobbles and look up. In the morning, swallows cross the square.",
+    "#81caff",
+    "Café",
+  ],
+  [
+    "van-gogh-sunflowers",
+    "Sunflowers",
+    "Two bees visit the nodding flowers, trailing pollen. Switch to candlelight to find a moth against a Prussian-blue wall.",
+    "#ffb858",
+    "Flowers",
+  ],
+  [
+    "van-gogh-wheat-field",
+    "Wheat Field with Cypresses",
+    "Three gusts bend the wheat as the clouds roll over the Alpilles. Watch for white butterflies by day and fireflies at dusk.",
+    "#85d6ae",
+    "Wheat",
+  ],
+  [
     "cloudwake",
     "Cloudwake",
-    "A humpback glides through a sea of clouds. On a floating island, the lighthouse keeper watches its glowing fins pass the falls.",
+    "A calf leaps beside a humpback in a sea of clouds. Watch the whale breathe out silver stardust above the island lighthouse.",
   ],
   [
     "bookshop-rain",
     "Bookshop Rain",
-    "A cat dozes over the books while the coffee steams. Through rain on the windows, a tram rolls past the shop.",
+    "A quill writes beside a sleeping cat. The words turn into paper cranes, and a little boat sails across a cup of tea.",
   ],
   [
     "dragon-pass",
     "Dragon Pass",
-    "A long dragon threads the mist around a mountain shrine. Follow its mane along the ridgeline as the lanterns come on.",
+    "Koi leap through cloud as a dragon winds past the mountain shrine. Look for the cat riding the ferry under the lanterns.",
   ],
   [
     "port-aster",
     "Port Aster",
-    "A courier skims the launch towers of a coastal spaceport. Across the water, the rings of a giant planet catch the sunset.",
+    "A starship flies low across the spaceport. At the noodle bar, look for a glowing koi while the next rocket lifts off.",
   ],
   [
     "pearl-abyss",
     "Pearl Abyss",
-    "Below the sunlit shallows, great jellyfish drift through a city of glass domes. At night, their bells light the deep.",
+    "An oarfish weaves behind the glowing jellyfish. A nautilus drifts over the glass city and a pearl shines on the seabed.",
   ],
   [
     "tempest-run",
     "Tempest Run",
-    "A red rally car takes the coastal road through a storm. Watch the tires kick spray into the light above the bay.",
+    "A blue rival closes in on the red rally car. Spray catches the headlights and a helicopter follows the race along the coast.",
   ],
   [
     "jelly-nook",
     "Jelly Nook",
-    "Seven jellyfish bob in a sunlit cove. One wears a little blossom, another naps, and two tiny hearts float up between them.",
+    "Seahorses dance among seven jellyfish. Watch the garden eels duck when a hermit crab passes the waving octopus.",
   ],
   [
     "christmas-village",
     "Christmas Village",
-    "Ducks paddle under the stone bridge by day. At night, two skaters trace silver arcs on the ice below a tree strung with lights.",
+    "Skaters turn below snow-laden chalets. A toy train slips into a tunnel, carolers sing by the ice, and an elf clears the roof.",
   ],
   [
     "windmill-meadow",
     "Windmill Meadow",
-    "A cat keeps watch on the mill step. Every so often, a silver Weimaraner races in from the right and the chase is on.",
+    "A silver Weimaraner in a slim blue collar bounds after the mill cat. Watch the cat return to the step as ducks follow the brook.",
   ],
   [
     "snowline-express",
     "Snowline Express",
-    "Follow a steam train across a snowy viaduct. After sunset, its headlamp sweeps over the falling snow.",
+    "The pistons drive a steam train across a stone viaduct. Between the snowflakes, look for a skier, a hare and a deer.",
   ],
   [
     "sky-harbor",
     "Sky Harbor",
-    "A brass airship sails between floating islands. The last light catches the turbines as the lamps come on.",
+    "An airship passes an angler and a dockside cat. Stay for the sky whale that surfaces once between the floating islands.",
   ],
   [
     "amber-orchard",
     "Amber Orchard",
-    "Leaves drift across the path through the orchard. A harvest moon rises over the rows of trees.",
+    "A fox threads the terraced orchard as the rope swing sways. At dusk, fireflies gather and an owl takes flight.",
   ],
   [
     "glass-reef",
     "Glass Reef",
-    "A manta ray banks above coral gardens. Watch for glints of turquoise among the anemones after dark.",
+    "A shoal of silver fish parts around a manta ray. A turtle takes its place while a moray peeks out near the coral arch.",
   ],
   [
     "aurora-watch",
     "Aurora Watch",
-    "Ribbons of rose and mint move across the sky and ripple in the fjord below a tiny watch hut.",
+    "A cable car crosses the ridge above a red cabin. Follow the aurora into the fjord, where orcas pass a fishing boat.",
   ],
   [
     "signal-city",
     "Signal City",
-    "A tram crosses the canal between copper circuits and glass towers. At night, the tracks glow teal.",
+    "A train crosses the canal above commuters and a cyclist. Follow the ferry wake through reflections of the copper and glass towers.",
   ],
   [
     "prism-rift",
     "Prism Rift",
-    "A spiral gate turns in a cavern of faceted crystals. Splinters of light streak out across the terraces.",
+    "Light splits into a rainbow beside a turning gate. Two eels streak over the mirror pool as a crystal fox watches the camp.",
   ],
   [
     "lunar-relay",
     "Lunar Relay",
-    "A relay satellite rolls past a cratered moon. Twin meteors skim the horizon above a parked rover.",
+    "The dish follows a satellite while a rocket rolls out and launches. Look for a small creature peering over a crater.",
   ],
   [
     "ember-foundry",
     "Ember Foundry",
-    "A stream of molten rock drives a copper wheel. Sparks climb past the pressure gauges and walkways.",
+    "Buckets of lava turn a wheel that drives a steam hammer. Ore carts rattle past the smiths and a sleeping dragon.",
   ],
   [
     "pixel-quest-enhanced",
     "Pixel Quest Enhanced",
-    "Lanterns float over a crystal valley as a sigil turns above the castle. An enhanced edition of Jonathon Sherrouse’s Pixel Quest.",
+    "A dragon circles a mountain castle above a crystal lake. Watch lanterns pass the waterfall and a campfire flicker by the path.",
   ],
   [
     "matrix-afterimage",
     "Matrix Afterimage",
-    "Columns of changing glyphs fall over a terminal in green phosphor or mint. Based on Neo’s Terminal 1999 by rgolbs.",
+    "Three layers of green glyphs catch the falling light. Switch to light mode for a softer trail on pale paper.",
   ],
   [
     "fallout-terminal-green",
     "Fallout Terminal Green",
-    "Green phosphor on bottle glass. In light mode the type turns forest green on pale mint.",
+    "A searchlight sweeps the ruined skyline in green phosphor. Watch the radar and the needle below the thread list.",
     "#69ff8b",
   ],
   [
     "fallout-terminal-amber",
     "Fallout Terminal Amber",
-    "An amber glow on smoked glass, with an instrument dial below the thread list. Light mode uses sepia ink on cream.",
+    "An amber dial swings under the thread list as a searchlight crosses the hills. Switch to light mode for sepia ink on cream.",
     "#ffbc48",
   ],
   [
     "fallout-terminal-blue",
     "Fallout Terminal Blue",
-    "Ice blue type lights a midnight console. Light mode pairs a pale blue screen with dark teal ink.",
+    "Ice blue light picks out the broken viaduct. Follow a radio pulse across the scope. Daylight brings dark teal type on pale blue.",
     "#66ddff",
   ],
   [
     "fallout-terminal-white",
     "Fallout Terminal White",
-    "Warm white phosphor on graphite with a faint green cast. Switch to light mode for charcoal type on ivory.",
+    "A radio mast glows above the graphite skyline. Watch the white trace on the scope. Light mode uses charcoal type on ivory.",
     "#f8f6df",
   ],
-].map(([slug, name, description, phosphor]) => ({
-  id: phosphor || ["matrix-afterimage", "pixel-quest-enhanced"].includes(slug) ? slug : "pixel-horizons-" + slug,
-  slug,
-  name,
-  description,
-  phosphor,
-}));
-const terminals = scenes.filter((scene) => scene.phosphor).map((scene) => scene.slug);
+].map(([slug, name, description, swatch, choice]) => {
+  const terminal = slug.startsWith("fallout-terminal-");
+  const painting = slug.startsWith("van-gogh-");
+  const family = terminal ? "fallout-terminal" : painting ? "van-gogh" : swatch ? "lighthouse-cove" : null;
+  const standalone = terminal || ["matrix-afterimage", "pixel-quest-enhanced"].includes(slug);
+  const id = standalone || painting ? slug : "pixel-horizons-" + slug;
+  return { id, slug, name, description, swatch, choice, family, terminal, painting, standalone };
+});
+
+const familyNames = {
+  "lighthouse-cove": "Lighthouse Cove",
+  "van-gogh": "Van Gogh",
+  "fallout-terminal": "Fallout Terminal",
+};
+// A collection has a single place in the grid and remembers the last variant opened.
+const library = new Map();
+for (const [index, scene] of scenes.entries()) {
+  const key = scene.family || scene.slug;
+  if (!library.has(key)) library.set(key, { name: familyNames[key] || scene.name, index, variants: [] });
+  const card = library.get(key);
+  card.variants.push(index);
+  scene.card = card;
+}
+const cards = [...library.values()].sort((a, b) => b.variants.length - a.variants.length);
+const paintings = scenes.filter((scene) => scene.painting).map((scene) => scene.slug);
+const terminals = scenes.filter((scene) => scene.terminal).map((scene) => scene.slug);
+const lighthouses = scenes.filter((scene) => scene.family === "lighthouse-cove").map((scene) => scene.slug);
 
 const $ = (selector) => document.querySelector(selector);
 const gallery = $("#grid");
@@ -211,46 +282,28 @@ function render() {
     const key = role.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
     root.style.setProperty("--app-theme-" + key, value);
   }
-  const main = demo.querySelector("main");
-  const needsFilm = active.id.startsWith("pixel-horizons-");
+  const needsFilm = !active.standalone;
   if (playing && needsFilm && !current.film && !current.pending) loadFilm(current);
-  if (active.phosphor) {
-    // The poster is a real workspace capture. Never paint it behind the simulated UI.
-    main.style.removeProperty("background");
-    root.style.removeProperty("--theme-background-image");
-    demo.adoptedStyleSheets = [current.still];
-  } else if (playing && (!needsFilm || current.film)) {
-    main.style.removeProperty("background");
-    if (needsFilm) root.style.setProperty("--theme-background-image", "url(" + current.film + ")");
-    demo.adoptedStyleSheets = [sheet];
-  } else {
-    // Drop the animation sheet altogether when paused, including its SVG timelines.
-    root.style.removeProperty("--theme-background-image");
-    demo.adoptedStyleSheets = [current.still];
-    main.style.setProperty(
-      "background",
-      "url(" + new URL(poster(active), document.baseURI).href + ") center / cover no-repeat",
-      "important",
-    );
-  }
-  frame.hidden = !!active.phosphor && !simulation;
+  // The simulator uses the theme's own reduced-motion layers. Putting a poster
+  // underneath them would paint the mill animals and other foreground art twice.
+  const live = playing && (!needsFilm || current.film) && (!active.terminal || simulation);
+  if (live && needsFilm) root.style.setProperty("--theme-background-image", "url(" + current.film + ")");
+  else root.style.removeProperty("--theme-background-image");
+  demo.adoptedStyleSheets = [live ? sheet : current.still];
+  frame.hidden = !simulation && !live;
 }
 
 function themeSheet(css, moving) {
   const style = new demo.defaultView.CSSStyleSheet();
-  if (moving) {
-    // Explicit Play also works for users who opt out of automatic motion.
-    style.replaceSync(
-      css.replace(/@media\s*\(prefers-reduced-motion:\s*(reduce|no-preference)\)/g, (_, state) =>
-        state === "reduce" ? "@media not all" : "@media all",
-      ),
-    );
-  } else {
-    style.replaceSync(css);
-    for (let i = style.cssRules.length - 1; i >= 0; i--) {
-      const rule = style.cssRules[i];
-      if (rule.media?.mediaText.includes("prefers-reduced-motion")) style.deleteRule(i);
-    }
+  // Keep the theme's reduced-motion artwork when paused. Explicit Play can
+  // still opt in when the operating system turns automatic motion off.
+  const preference = moving ? "no-preference" : "reduce";
+  style.replaceSync(
+    css.replace(/@media\s*\(prefers-reduced-motion:\s*(reduce|no-preference)\)/g, (_, state) =>
+      state === preference ? "@media all" : "@media not all",
+    ),
+  );
+  if (!moving) {
     style.insertRule(
       "*,::before,::after{animation:none!important;transition:none!important}",
       style.cssRules.length,
@@ -282,7 +335,8 @@ async function load(active) {
     render();
   } catch {
     if (controller.signal.aborted) return;
-    $("#error").textContent = "The live preview could not load. Showing a still instead.";
+    play(false);
+    $("#error").textContent = "Could not load the preview. Select the theme again or press Play to retry.";
     $("#error").hidden = false;
   } finally {
     if (request === controller) request = null;
@@ -295,25 +349,42 @@ function show(index, appearance, write = true) {
   mode = appearance;
   const active = scenes[selected];
   if (write) permalink();
+  $("#poster").onload = ({ target }) => {
+    if (active.painting && active === scenes[selected]) {
+      player.style.setProperty("--painting-aspect", target.naturalWidth / target.naturalHeight);
+    }
+  };
   $("#poster").src = poster(active);
-  $("#poster").alt = active.name + ", " + mode + (active.phosphor ? " T3 Code preview" : " wallpaper");
-  $(".feature").classList.toggle("terminal", !!active.phosphor);
-  $("#motion").hidden = !!active.phosphor;
-  $("#phosphors").hidden = $("#family").hidden = !active.phosphor;
-  for (const swatch of $("#phosphors").children) {
+  $("#poster").alt = active.name + ", " + mode + (active.terminal ? " T3 Code preview" : " wallpaper");
+  $(".feature").classList.toggle("terminal", active.terminal);
+  $(".feature").classList.toggle("lighthouse", active.family === "lighthouse-cove");
+  $(".feature").classList.toggle("painting", active.painting);
+  $("#motion").hidden = active.terminal && !simulation;
+  $("#colors").setAttribute("aria-label", active.painting ? "Painting" : "Theme color");
+  $("#colors").hidden = $("#family").hidden = !active.family;
+  if (active.family) {
+    $("#family").href = "downloads/" + active.family + ".zip";
+    $("#family").textContent = active.painting ? "Download all four paintings" : "Download all four colors";
+  }
+  for (const swatch of $("#colors").children) {
+    swatch.hidden = swatch.dataset.family !== active.family;
     swatch.setAttribute("aria-pressed", swatch.dataset.slug === active.slug);
   }
-  $("#name").textContent = active.name;
+  active.card.index = selected;
+  $("#name").textContent = active.name.split(" · ")[0];
   $("#description").textContent = active.description;
-  $("#counter").textContent = String(selected + 1).padStart(2, "0") + " / " + scenes.length;
+  $("#counter").textContent = String(cards.indexOf(active.card) + 1).padStart(2, "0") + " / " + cards.length;
   $("#single").href = "downloads/" + active.id + ".zip";
   document
     .querySelectorAll("[data-mode]")
     .forEach((b) => b.setAttribute("aria-pressed", b.dataset.mode === mode));
-  scenes.forEach((s, i) => {
+  cards.forEach((card, i) => {
     const tile = gallery.children[i];
-    tile.setAttribute("aria-pressed", i === selected);
-    tile.firstChild.src = poster(s);
+    tile.setAttribute("aria-pressed", card === active.card);
+    tile.firstChild.src = poster(scenes[card.index]);
+    for (const dot of tile.querySelectorAll("i")) {
+      dot.classList.toggle("current", Number(dot.dataset.index) === card.index);
+    }
   });
   // Both appearances share one definition. The pending load renders the latest mode.
   if (old === active && request) return;
@@ -321,26 +392,41 @@ function show(index, appearance, write = true) {
   else render();
 }
 
-for (const [index, scene] of scenes.entries()) {
+for (const card of cards) {
   const button = document.createElement("button");
   button.className = "tile";
-  if (scene.phosphor) {
-    button.classList.add("terminal");
-    const swatch = document.createElement("button");
-    swatch.dataset.slug = scene.slug;
-    swatch.style.setProperty("--swatch", scene.phosphor);
-    swatch.textContent = scene.name.replace("Fallout Terminal ", "");
-    swatch.onclick = () => show(index, mode);
-    $("#phosphors").append(swatch);
-  }
+  if (scenes[card.index].terminal) button.classList.add("terminal");
+  if (scenes[card.index].painting) button.classList.add("painting");
   const image = new Image(384, 216);
   image.alt = "";
   image.loading = "lazy";
   const caption = document.createElement("span");
-  caption.textContent = scene.name;
+  caption.textContent = card.name;
   button.append(image, caption);
+  if (card.variants.length > 1) {
+    const dots = document.createElement("small");
+    dots.setAttribute("aria-hidden", "true");
+    for (const index of card.variants) {
+      const scene = scenes[index];
+      const dot = document.createElement("i");
+      dot.dataset.index = index;
+      dot.style.setProperty("--swatch", scene.swatch);
+      dots.append(dot);
+      const swatch = document.createElement("button");
+      swatch.dataset.slug = scene.slug;
+      swatch.dataset.family = scene.family;
+      swatch.style.setProperty("--swatch", scene.swatch);
+      swatch.textContent = scene.choice || scene.name.replace(/^(Fallout Terminal |Lighthouse Cove · )/, "");
+      swatch.title = scene.name;
+      swatch.onclick = () => show(index, mode);
+      $("#colors").append(swatch);
+    }
+    dots.append("+" + (card.variants.length - 1));
+    caption.append(dots);
+    button.setAttribute("aria-label", card.name + ", " + card.variants.length + " variants");
+  }
   button.onclick = () => {
-    show(index, mode);
+    show(card.index, mode);
     $(".feature").scrollIntoView({ block: "start" });
     $("#previous").focus({ preventScroll: true });
   };
@@ -348,13 +434,32 @@ for (const [index, scene] of scenes.entries()) {
 }
 
 const moods = {
-  "Cozy": ["jelly-nook", "bookshop-rain", "christmas-village", "windmill-meadow", "amber-orchard", "snowline-express"],
-  "Calm": ["cloudwake", "jelly-nook", "bookshop-rain", "pearl-abyss", "windmill-meadow", "aurora-watch", "glass-reef", "amber-orchard"],
-  "Epic": ["cloudwake", "dragon-pass", "port-aster", "sky-harbor", "prism-rift"],
-  "Fantasy": ["dragon-pass", "pearl-abyss", "pixel-quest-enhanced", "prism-rift", "sky-harbor"],
-  "Terminal": terminals,
+  Lighthouse: lighthouses,
+  Art: paintings,
+  Cozy: [
+    "jelly-nook",
+    "bookshop-rain",
+    "christmas-village",
+    "windmill-meadow",
+    "amber-orchard",
+    "snowline-express",
+  ],
+  Calm: [
+    ...lighthouses,
+    "cloudwake",
+    "jelly-nook",
+    "bookshop-rain",
+    "pearl-abyss",
+    "windmill-meadow",
+    "aurora-watch",
+    "glass-reef",
+    "amber-orchard",
+  ],
+  Epic: ["cloudwake", "dragon-pass", "port-aster", "sky-harbor", "prism-rift"],
+  Fantasy: ["dragon-pass", "pearl-abyss", "pixel-quest-enhanced", "prism-rift", "sky-harbor"],
+  Terminal: terminals,
   "Sci-fi": ["port-aster", "lunar-relay", "matrix-afterimage", "signal-city", ...terminals],
-  "Thrill": ["tempest-run", "ember-foundry", "signal-city", "matrix-afterimage", "dragon-pass"],
+  Thrill: ["tempest-run", "ember-foundry", "signal-city", "matrix-afterimage", "dragon-pass"],
 };
 for (const mood of ["All", ...Object.keys(moods)]) {
   const button = document.createElement("button");
@@ -362,13 +467,17 @@ for (const mood of ["All", ...Object.keys(moods)]) {
   button.setAttribute("aria-pressed", mood === "All");
   button.onclick = () => {
     for (const other of $("#moods").children) other.setAttribute("aria-pressed", other === button);
-    scenes.forEach(({ slug }, index) => {
-      gallery.children[index].hidden = mood !== "All" && !moods[mood].includes(slug);
+    let count = 0;
+    cards.forEach((card, index) => {
+      const visible = mood === "All" || card.variants.some((i) => moods[mood].includes(scenes[i].slug));
+      gallery.children[index].hidden = !visible;
+      if (visible) count += card.variants.length;
     });
-    $("#matches").textContent = gallery.querySelectorAll(":not([hidden]).tile").length + " themes";
+    $("#matches").textContent = count + " themes";
   };
   $("#moods").append(button);
 }
+$("#matches").textContent = scenes.length + " themes";
 
 function restore() {
   const [slug, appearance, context] = location.hash.slice(1).split("/");
@@ -392,7 +501,8 @@ function play(value) {
   }
   if (playing) $("#error").hidden = true;
   icon($("#motion"), playing ? "pause" : "play", playing ? "Show still image" : "Play animation");
-  render();
+  if (playing && !current && !request) load(scenes[selected]);
+  else render();
 }
 function expand() {
   expanded = !expanded;
@@ -406,11 +516,22 @@ function expand() {
   $("#expand-art").focus({ preventScroll: true });
 }
 function step(direction) {
-  let index = selected;
+  const start = cards.indexOf(scenes[selected].card);
+  let index = start;
   do {
-    index = (index + direction + scenes.length) % scenes.length;
-  } while (gallery.children[index].hidden && index !== selected);
-  show(index, mode);
+    index = (index + direction + cards.length) % cards.length;
+  } while (gallery.children[index].hidden && index !== start);
+  const card = cards[index];
+  if (index === start && card.variants.length > 1) {
+    stepVariant(direction);
+    return;
+  }
+  show(card.index, mode);
+}
+function stepVariant(direction) {
+  const { variants } = scenes[selected].card;
+  const index = (variants.indexOf(selected) + direction + variants.length) % variants.length;
+  show(variants[index], mode);
 }
 $("#previous").onclick = () => step(-1);
 $("#forward").onclick = () => step(1);
@@ -418,7 +539,8 @@ document.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => show(
 $("#motion").onclick = () => play(!playing);
 $("#overlay").onclick = () => {
   view(!simulation);
-  if (scenes[selected].phosphor) render();
+  $("#motion").hidden = scenes[selected].terminal && !simulation;
+  render();
   permalink();
 };
 demo.addEventListener("keydown", (event) => {
@@ -429,10 +551,15 @@ $("#install").onclick = () => $("dialog").showModal();
 window.addEventListener("keydown", (event) => {
   if ($("dialog").open || event.altKey || event.metaKey || event.ctrlKey) return;
   if (event.key === "Escape" && expanded) expand();
-  if (event.key === "ArrowLeft") step(-1);
-  if (event.key === "ArrowRight") step(1);
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  const direction = event.key === "ArrowLeft" ? -1 : 1;
+  if ($("#colors").contains(document.activeElement)) {
+    stepVariant(direction);
+    $("#colors button[aria-pressed=true]").focus({ preventScroll: true });
+  } else step(direction);
 });
 motion.addEventListener("change", () => play(!motion.matches));
 window.addEventListener("hashchange", restore);
-play(playing);
 restore();
+play(playing);

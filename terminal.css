@@ -175,35 +175,68 @@
     box-shadow:0 0 12px var(--ft-faint)
   }
 
-  /* The call sign is etched into the right edge, clear of the composer. */
-  @media(min-width:1050px) and (min-height:580px){
-    [data-workspace-area=conversation]::before{
-      content:"";position:absolute;pointer-events:none;
-      right:clamp(16px,2.4vw,36px);bottom:clamp(58px,9vh,108px);
-      width:clamp(0px,(100% - var(--chat-content-max-width,46rem)) / 2 - 60px,min(13vw,224px));
-      aspect-ratio:1;
-      background:var(--ft-hot);mask:__BEACON__ center/contain no-repeat;opacity:.13
+  /* A phosphor skyline sits behind the conversation. It dims behind the text column. */
+  [data-workspace-area=conversation]{
+    isolation:isolate;
+    --ft-fade:linear-gradient(90deg,#000 6%,#0003 17% 80%,#000 91%);
+    --ft-art:__SKYLINE__;--ft-sign:__BEACON__;
+    &::before{
+      content:"";position:absolute;z-index:-1;pointer-events:none;
+      left:1px;bottom:1px;width:calc(100% - 2px);aspect-ratio:2.9;min-height:min(270px,60%);max-height:62%;
+      background:var(--ft-hot);opacity:.36;
+      --ft-w:max(100%,1040px) auto;--ft-at:right clamp(16px,2.4vw,36px) top 0;--ft-size:clamp(0px,(100% - var(--chat-content-max-width,46rem)) / 2 - 60px,min(13vw,196px)) auto;
+      /* The last two entries are for the live layers. */
+      mask-image:var(--ft-fade),var(--ft-sign),var(--ft-art);
+      mask-mode:alpha,alpha,luminance,alpha,luminance;
+      mask-size:100% 100%,var(--ft-size),var(--ft-w),var(--ft-size),var(--ft-w);
+      mask-position:0 0,var(--ft-at),100% 100%,var(--ft-at),100% 100%;
+      mask-repeat:no-repeat;mask-composite:intersect,add,add,add,add
     }
-    [data-workspace-area=conversation]:not(:has([data-message-role]))::before{
-      opacity:.19
+    &:not(:has([data-message-role]))::before{--ft-fade:linear-gradient(#000,#000);opacity:.44}
+  }
+  :root:not(.dark) [data-workspace-area=conversation]::before{opacity:.3}
+  @media(max-width:767px){
+    [data-workspace-area=conversation]:has([data-message-role])::before{content:none}
+  }
+  /* One refresh band drifts behind the text. */
+  @media(prefers-reduced-motion:no-preference){
+    [data-workspace-area=conversation]{
+      &::before{mask-image:var(--ft-fade),var(--ft-sign),var(--ft-art),__BEACON_LIVE__,__SKYLINE_LIVE__}
+      &::after{
+        content:"";position:absolute;z-index:-1;pointer-events:none;
+        inset:0 1px auto;height:25%;
+        background:linear-gradient(transparent,var(--ft-faint) 97%,color-mix(in srgb,var(--ft-hot) 13%,transparent) 99%,transparent);
+        opacity:0;animation:ft-refresh 13s linear infinite
+      }
     }
+  }
+  :root:not(.dark){--ft-band:.45}
+  @keyframes ft-refresh{
+    0%{transform:none;opacity:0}8%,62%{opacity:var(--ft-band,.8)}72%,to{transform:translateY(300%);opacity:0}
   }
 
   /* Fixed instrument face below the sidebar, outside the scrolling thread list. */
   @media(min-height:540px){
     :is([data-slot=sidebar-inner],[data-slot=sheet-viewport] [data-slot=sidebar])::after{
+      --ft-needle:__NEEDLE_STILL__;--ft-scope:__SCOPE_STILL__;
       content:"";display:block;flex:0 0 44px;pointer-events:none;
       border-top:2px solid #131410;
       box-shadow:inset 0 1px #99937b,inset 0 -2px #1a1b16,inset 3px 0 4px #15160fa0,inset -3px 0 5px #090b09;
       background:
-        radial-gradient(circle,#fff6c1 0 1px,#ffbb4e 2px,#e66417 3px,#371e10 4px,#17170f 5px,#9c7540 6px,transparent 7px) 76px 50% / 15px 15px no-repeat,
-        radial-gradient(circle,#ff991866,transparent 70%) 68px 50% / 32px 32px no-repeat,
-        __DIAL__ 13px 50% / 56px 30px no-repeat,
-        radial-gradient(circle,#13160e 0 1px,#74705c 2px,#3e4035 3px,#161912 4px,#767160 5px,transparent 5.5px) right 7px top 50% / 14px 14px no-repeat,
-        repeating-linear-gradient(120deg,#1d1e18 0 6px,#b99239 6px 12px) 103px 50% / max(0px,100% - 132px) 13px no-repeat,
-        linear-gradient(#1b1b16,#646052) 102px 50% / max(0px,100% - 130px) 16px no-repeat,
+        var(--ft-needle) 13px 4px / 87px 30px no-repeat,
+        radial-gradient(circle,#ffe2a0 0 1px,#e87a22 3px,#8a360f 4.5px,#17170f 5px,#9c7540 6px,transparent 7px) 76px 11px / 15px 15px no-repeat,
+        __DIAL__ 13px 4px / 56px 30px no-repeat,
+        linear-gradient(170deg,#fff3,transparent 38%) 105px 6px / max(0px,100% - 134px) 26px no-repeat,
+        var(--ft-scope) 105px 6px / max(0px,100% - 134px) 26px no-repeat,
+        repeating-linear-gradient(90deg,#9fd8a424 0 1px,transparent 1px 10px) 105px 6px / max(0px,100% - 134px) 26px no-repeat,
+        repeating-linear-gradient(#040806 0 7px,#9fd8a424 7px 8px) 105px 7px / max(0px,100% - 134px) 25px no-repeat,
+        linear-gradient(#0c0d0a,#77725d) 102px 3px / max(0px,100% - 128px) 32px no-repeat,
+        radial-gradient(circle,#13160e 0 1px,#74705c 2px,#3e4035 3px,#161912 4px,#767160 5px,transparent 5.5px) right 6px top 4px / 14px 14px no-repeat,
+        radial-gradient(circle,#13160e 0 1px,#74705c 2px,#3e4035 3px,#161912 4px,#767160 5px,transparent 5.5px) right 6px top 20px / 14px 14px no-repeat,
+        repeating-linear-gradient(120deg,#1d1e18 0 6px,#a98535 6px 12px) 0 100% / 100% 5px no-repeat,
         repeating-linear-gradient(6deg,#fff1 0 1px,transparent 1px 4px),
-        linear-gradient(#635f50,#454638 19%,#35372e 80%,#505041)
+        linear-gradient(#635f50,#454638 19%,#35372e 80%,#505041);
+      @media(prefers-reduced-motion:no-preference){--ft-needle:__NEEDLE__;--ft-scope:__SCOPE__}
     }
   }
 }

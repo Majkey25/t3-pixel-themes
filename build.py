@@ -7,6 +7,10 @@ from shutil import copyfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from controls import verify
+from compact import compact_theme
+from lighthouse.theme import COLORS, PREFIX
+from paintings import PAINTINGS
+from scene import check_animation
 from terminal import RAMPS
 
 ROOT = Path(__file__).resolve().parent
@@ -15,13 +19,15 @@ THEMES = ROOT / "themes"
 DOWNLOADS = SITE / "downloads"
 
 
-def package(name: str, files: list[Path]) -> str:
+def package(name: str, files: list[Path], *, grouped: bool = False) -> str:
     path = DOWNLOADS / f"{name}.zip"
+    guide = ROOT / ("IMPORT.md" if grouped else "INSTALL.md")
     with ZipFile(path, "w") as archive:
-        for src in [ROOT / "INSTALL.md", ROOT / "LICENSE", *files]:
-            entry = ZipInfo(src.relative_to(ROOT).as_posix())
+        for src in [guide, ROOT / "LICENSE", *files]:
+            entry = ZipInfo(src.name if grouped else src.relative_to(ROOT).as_posix())
             entry.external_attr = 0o100644 << 16
-            archive.writestr(entry, src.read_bytes(), compress_type=ZIP_DEFLATED)
+            data = compact_theme(src) if grouped and src.suffix == ".json" else src.read_bytes()
+            archive.writestr(entry, data, compress_type=ZIP_DEFLATED)
     with ZipFile(path) as archive:
         if archive.testzip() is not None:
             raise ValueError(f"Corrupt archive: {name}")
@@ -54,13 +60,20 @@ def build() -> None:
                 header = stream.read(12)
             if header[:4] != b"RIFF" or header[8:] != b"WEBP" or film.stat().st_size > 16 * 1024**2:
                 raise ValueError(f"Invalid background for {src.name}")
+            check_animation(film)
             members.append(film)
         packs[src.stem] = members
         files.extend(members)
 
     terminals = [THEMES / f"fallout-terminal-{hue}.json" for hue in RAMPS]
-    if len(packs) != 24 or len(files) != 42 or set(THEMES.iterdir()) != set(files):
-        raise ValueError("Expected 24 themes and 18 companion files")
+    lighthouse = [file for hue in COLORS for file in packs[PREFIX + hue]]
+    paintings = [file for slug in PAINTINGS for file in packs["van-gogh-" + slug]]
+    grouped = [f for f in [*terminals, *lighthouse, *paintings] if f.suffix == ".json"]
+    if len(packs) != 32 or len(files) != 58 or set(THEMES.iterdir()) != set(files):
+        raise ValueError("Expected 32 themes and 26 companion files")
+    size = sum(path.stat().st_size for path in THEMES.glob("*.json"))
+    if size > 2 * 1024**2:
+        raise ValueError(f"T3 Code only reads 2 MiB of JSON. This collection uses {size} bytes.")
     DOWNLOADS.mkdir(parents=True)
     for src in [ROOT / "LICENSE", ROOT / "index.html", ROOT / "gallery.css", ROOT / "gallery.js",
                 ROOT / "simulator.css", ROOT / "simulator.js",
@@ -70,10 +83,16 @@ def build() -> None:
             dest.parent.mkdir(parents=True, exist_ok=True)
             copyfile(src, dest)
 
-    sums = [package("pixel-horizons", files), package("fallout-terminal", terminals)]
+    sums = [package("pixel-horizons", files), package("fallout-terminal", terminals),
+            package("lighthouse-cove", lighthouse), package("van-gogh", paintings),
+            package("theme-collections", grouped, grouped=True)]
     sums.extend(package(name, members) for name, members in packs.items())
     (DOWNLOADS / "SHA256SUMS.txt").write_text("".join(sums), encoding="ascii", newline="\n")
-    print(f"Built {len(packs)} themes and {len(sums)} verified downloads.")
+    site_bytes = sum(path.stat().st_size for path in SITE.rglob("*") if path.is_file())
+    if site_bytes > 1_000_000_000:
+        raise ValueError(f"GitHub Pages allows 1 GB. This build uses {site_bytes:,} bytes.")
+    print(f"Built {len(packs)} themes ({size} JSON bytes) and {len(sums)} verified downloads. "
+          f"Site size: {site_bytes:,} bytes.")
 
 
 if __name__ == "__main__":

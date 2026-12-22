@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="#000">
+  <style>.t{transform-origin:120px 120px;animation:t 12s linear infinite}@keyframes t{to{transform:rotate(360deg)}}.p{opacity:0;animation:p 3s ease-out infinite}@keyframes p{0%,to{opacity:0}25%{opacity:1}}.d{opacity:0;animation:d 12s linear infinite}@keyframes d{0%{opacity:0}2%{opacity:1}45%{opacity:0}}</style>
+  <g class="t"><path opacity=".34" d="M120 120V32a88 88 0 0 0-34 7z"/><path opacity=".2" d="M120 120L86 39a88 88 0 0 0-28 19z"/><path opacity=".09" d="M120 120L58 58a88 88 0 0 0-19 28z"/><path d="M119 32h2v88h-2z"/></g>
+  <circle class="t" style="animation-duration:32s;animation-direction:reverse" cx="120" cy="120" r="96" fill="none" stroke="#000" stroke-width="5" stroke-dasharray="26 124.8"/>
+  <g fill="none" stroke="#000" stroke-width="5" stroke-linecap="round">
+    <path class="p" d="M104 70a23 23 0 0 0 0 32m32 0a23 23 0 0 0 0-32"/>
+    <path class="p" style="animation-delay:.35s" d="M94 61a36 36 0 0 0 0 50m52 0a36 36 0 0 0 0-50"/>
+    <path class="p" style="animation-delay:.7s" d="M85 52a49 49 0 0 0 0 68m70 0a49 49 0 0 0 0-68"/>
+  </g>
+  <g><circle class="d" style="animation-delay:1.7s" cx="176" cy="82" r="4"/><circle class="d" style="animation-delay:4.1s" cx="169" cy="153" r="3"/><circle class="d" style="animation-delay:6.9s" cx="88" cy="186" r="4"/><circle class="d" style="animation-delay:9.7s" cx="62" cy="103" r="3"/></g>
+</svg>

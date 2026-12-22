@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" fill="#fff">
+  <style>*{transform-box:fill-box}.w{fill:none;stroke:#fff;stroke-width:2;stroke-dasharray:18 306;animation:w 6s linear infinite}@keyframes w{to{stroke-dashoffset:-324}}.f{fill:none;stroke:#777;stroke-dasharray:70 110 24 190;animation:f 40s linear infinite}@keyframes f{to{stroke-dashoffset:394}}.l{animation:l 4s ease-in-out infinite}@keyframes l{0%,to{opacity:.12}45%,60%{opacity:1}}.r{fill:none;stroke:#fff;transform-origin:center;animation:r 4.5s ease-out infinite}@keyframes r{0%{transform:scale(.1);opacity:.9}to{transform:scale(1);opacity:0}}.b{transform-origin:50% 100%;animation:b 17s ease-in-out infinite alternate}@keyframes b{0%{transform:rotate(-34deg)}to{transform:rotate(24deg)}}.s{transform-origin:center;animation:s 5s linear infinite}@keyframes s{50%{transform:scaleX(-1)}}.g{animation:g 70s linear infinite}@keyframes g{to{transform:translate(-1330px,-26px)}}</style>
+  <linearGradient id="b" x2="0" y2="1"><stop/><stop offset="1" stop-color="#999"/></linearGradient>
+  <path class="b" fill="url(#b)" d="M1026 0h40L1047 142h-2z"/>
+  <path class="w" d="M170 104Q196 180 237 187Q322 212 407 187Q492 212 577 187Q662 212 747 187Q800 206 842 184"/>
+  <path class="f" d="M0 256H1200"/><path class="f" style="animation-duration:62s" d="M0 268H1200"/>
+  <circle class="r" cx="160" cy="70" r="58"/><circle class="r" style="animation-delay:-1.5s" cx="160" cy="70" r="58"/><circle class="r" style="animation-delay:-3s" cx="160" cy="70" r="58"/>
+  <circle class="l" cx="160" cy="70" r="4"/>
+  <path class="l" style="animation-delay:-1.7s" d="M1107 57h6v6h-6zM862 150h6v6h-6z"/>
+  <path class="l" style="animation-duration:11s" d="M1143 183h4v6h-4zM1033 171h4v6h-4zM923 195h4v6h-4zM1013 123h4v6h-4zM91 248h12v3H91z"/>
+  <path class="l" style="animation-duration:15s;animation-delay:-6s" d="M1183 207h4v6h-4zM1053 219h4v6h-4zM943 147h4v6h-4zM1163 147h4v6h-4zM36 248h8v3h-8z"/>
+  <path class="s" d="M1174 146q12 6 24 0l-3-6h-18z"/>
+  <path class="g" fill="none" stroke="#bbb" stroke-width="1.5" d="M1230 118q5-6 9 0q5-6 9 0M1258 108q4-5 8 0q4-5 8 0M1252 131q4-5 7 0q4-5 7 0"/>
+</svg>

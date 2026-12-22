@@ -3,10 +3,36 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://majkey25.github.io/t3-pixel-themes/">Play the animations</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/#cloudwake/dark/t3">Try the T3 Code simulator</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip">Download all 24 themes</a> &nbsp; · &nbsp; <a href="#install">Install</a></strong>
+  <strong><a href="https://majkey25.github.io/t3-pixel-themes/">Play the animations</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-sea-glass/dark/t3">Try the T3 Code simulator</a> &nbsp; · &nbsp; <a href="https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip">Download all 32 themes</a> &nbsp; · &nbsp; <a href="#install">Install</a></strong>
 </p>
 
-Choose from 20 animated scenes and four terminal colors for [T3 Code](https://github.com/pingdotgg/t3code). Each theme has light and dark modes.
+Choose from 32 animated themes for [T3 Code](https://github.com/pingdotgg/t3code). Each theme has light and dark modes.
+
+## Lighthouse Cove
+
+[Watch the beacon](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-sea-glass/dark) · [Download all four colors](https://majkey25.github.io/t3-pixel-themes/downloads/lighthouse-cove.zip)
+
+Waves break against the headland below the keeper’s cottage. At night, the lantern sweeps the water. Each color has its own daylight and night scenes, with matching accents in the sidebar, composer and terminal. Select a color below to try it in the simulator, or select a picture to watch the scene on its own.
+
+| Accent | Day | Night |
+| :--- | :---: | :---: |
+| **[Sea Glass](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-sea-glass/dark/t3)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-lighthouse-cove-sea-glass.zip) | [![Lighthouse Cove in Sea Glass, light mode](assets/scenes/pixel-horizons-lighthouse-cove-sea-glass-light.png)](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-sea-glass/light) | [![Lighthouse Cove in Sea Glass, dark mode](assets/scenes/pixel-horizons-lighthouse-cove-sea-glass-dark.png)](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-sea-glass/dark) |
+| **[Sun Gold](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-sun-gold/dark/t3)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-lighthouse-cove-sun-gold.zip) | [![Lighthouse Cove in Sun Gold, light mode](assets/scenes/pixel-horizons-lighthouse-cove-sun-gold-light.png)](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-sun-gold/light) | [![Lighthouse Cove in Sun Gold, dark mode](assets/scenes/pixel-horizons-lighthouse-cove-sun-gold-dark.png)](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-sun-gold/dark) |
+| **[Coral](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-coral/dark/t3)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-lighthouse-cove-coral.zip) | [![Lighthouse Cove in Coral, light mode](assets/scenes/pixel-horizons-lighthouse-cove-coral-light.png)](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-coral/light) | [![Lighthouse Cove in Coral, dark mode](assets/scenes/pixel-horizons-lighthouse-cove-coral-dark.png)](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-coral/dark) |
+| **[Violet](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-violet/dark/t3)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons-lighthouse-cove-violet.zip) | [![Lighthouse Cove in Violet, light mode](assets/scenes/pixel-horizons-lighthouse-cove-violet-light.png)](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-violet/light) | [![Lighthouse Cove in Violet, dark mode](assets/scenes/pixel-horizons-lighthouse-cove-violet-dark.png)](https://majkey25.github.io/t3-pixel-themes/#lighthouse-cove-violet/dark) |
+
+## Van Gogh
+
+[See the paintings in motion](https://majkey25.github.io/t3-pixel-themes/#van-gogh-starry-night/dark) · [Download all four paintings](https://majkey25.github.io/t3-pixel-themes/downloads/van-gogh.zip)
+
+The brush marks in each painting guide the movement. The relighting, animals and fireflies are additions to the original paintings. Follow the stars over Saint-Rémy or the light across the cobbles in Arles. Each painting includes its own light and dark palettes. Use the gallery to see the whole canvas, then turn on the simulator to check the crop in a conversation.
+
+| Painting | Light | Dark |
+| :--- | :---: | :---: |
+| **[The Starry Night](https://majkey25.github.io/t3-pixel-themes/#van-gogh-starry-night/dark/t3)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/van-gogh-starry-night.zip) | [![The Starry Night in light mode](assets/scenes/van-gogh-starry-night-light.png)](https://majkey25.github.io/t3-pixel-themes/#van-gogh-starry-night/light) | [![The Starry Night in dark mode](assets/scenes/van-gogh-starry-night-dark.png)](https://majkey25.github.io/t3-pixel-themes/#van-gogh-starry-night/dark) |
+| **[Café Terrace at Night](https://majkey25.github.io/t3-pixel-themes/#van-gogh-cafe-terrace/dark/t3)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/van-gogh-cafe-terrace.zip) | [![Café Terrace at Night in light mode](assets/scenes/van-gogh-cafe-terrace-light.png)](https://majkey25.github.io/t3-pixel-themes/#van-gogh-cafe-terrace/light) | [![Café Terrace at Night in dark mode](assets/scenes/van-gogh-cafe-terrace-dark.png)](https://majkey25.github.io/t3-pixel-themes/#van-gogh-cafe-terrace/dark) |
+| **[Sunflowers](https://majkey25.github.io/t3-pixel-themes/#van-gogh-sunflowers/dark/t3)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/van-gogh-sunflowers.zip) | [![Sunflowers in light mode](assets/scenes/van-gogh-sunflowers-light.png)](https://majkey25.github.io/t3-pixel-themes/#van-gogh-sunflowers/light) | [![Sunflowers in dark mode](assets/scenes/van-gogh-sunflowers-dark.png)](https://majkey25.github.io/t3-pixel-themes/#van-gogh-sunflowers/dark) |
+| **[Wheat Field with Cypresses](https://majkey25.github.io/t3-pixel-themes/#van-gogh-wheat-field/dark/t3)** <br> [Download ZIP](https://majkey25.github.io/t3-pixel-themes/downloads/van-gogh-wheat-field.zip) | [![Wheat Field with Cypresses in light mode](assets/scenes/van-gogh-wheat-field-light.png)](https://majkey25.github.io/t3-pixel-themes/#van-gogh-wheat-field/light) | [![Wheat Field with Cypresses in dark mode](assets/scenes/van-gogh-wheat-field-dark.png)](https://majkey25.github.io/t3-pixel-themes/#van-gogh-wheat-field/dark) |
 
 ## Fallout Terminal
 
@@ -23,7 +49,7 @@ The title bar and selected thread use reverse video. Fine scanlines sit behind t
 
 ## Gallery
 
-Select a picture to preview the theme. Switch between **Light** and **Dark** or expand the artwork. Use the left and right arrow keys to browse.
+Lighthouse Cove, Van Gogh and Fallout Terminal each have one gallery card. Select a card, then choose a color or painting. Switch between **Light** and **Dark** or expand the artwork. Use the left and right arrow keys to browse.
 
 Toggle **T3 Code** to see a simulated workspace with the actual theme files. Try the sidebar, terminal, code blocks and composer. Messages stay in memory in this tab. The simulator has no account connection or model backend. Copy the page URL to share the selected theme, appearance and view.
 
@@ -52,23 +78,27 @@ Toggle **T3 Code** to see a simulated workspace with the actual theme files. Try
 
 ## Install
 
+[Full collection](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip) · [Optional grouped import](https://majkey25.github.io/t3-pixel-themes/downloads/theme-collections.zip)
+
+The full collection keeps each variant on its own card in T3 Code. Use the [import guide](IMPORT.md) if you prefer one card per series. The optional JSON imports use smaller animations for the lighthouse and paintings because imported copies take precedence over companion WebPs.
+
 1. Download [the full collection](https://majkey25.github.io/t3-pixel-themes/downloads/pixel-horizons.zip) or a single theme above. Unzip it.
 2. Copy the contents of the extracted `themes` folder into your [T3 Code themes directory](INSTALL.md). Back up matching files first. Keep each WebP beside its JSON. Fallout Terminal, Matrix Afterimage and Pixel Quest Enhanced need only their JSON.
 3. Pick the theme in T3 Code settings and choose **Light** or **Dark**.
 
-The eighteen landscapes have 24-second background loops. The animals at Windmill Meadow follow a longer, independent animation. Both appearances live in the same file pair. With reduced motion enabled, the landscapes hold still and the Matrix rain stops. The exact crop and controls can vary with your T3 Code version and pane size.
+The landscapes have 24-second background loops. In Windmill Meadow, the silver dog runs in after about three seconds. The cat returns to the mill step between chases. Their separate loop lasts about four minutes. With reduced motion enabled, both animals stay in the picture, the landscapes hold still and the Matrix rain stops. The crop varies with the size of the conversation pane.
 
 [Installation and removal](INSTALL.md) · [SHA-256 checksums](https://majkey25.github.io/t3-pixel-themes/downloads/SHA256SUMS.txt) · [Theme files](themes/)
 
 ## Split views
 
-Try opening Files to the right of a conversation. The right pane covers the edge of the scene while the chat reflows. In Windmill Meadow, the bridge stays in place and the mill can disappear behind the panel. If the mill slides into the chat, update the JSON as well as the WebP.
+Open the right panel beside a conversation. The messages reflow while the scene stays in place. In Windmill Meadow, look for the lantern on the bridge. It stays above the stream as the panel covers the mill.
 
-| Older release | Current release |
+| Full conversation | Right panel open |
 | :---: | :---: |
-| ![The mill moves left as the chat narrows](assets/split-legacy.png) | ![The bridge stays put when the right pane opens](assets/split-current.png) |
+| ![Windmill Meadow with the bridge at left and the windmill at right](assets/split-full.png) | ![The bridge stays put when the right panel covers the mill](assets/split-current.png) |
 
-These crops use the same window and sample messages in the T3 Code demo, with reduced motion enabled.
+Both views use the same window and sample messages in the T3 Code demo with reduced motion enabled.
 
 ## Contributing
 
@@ -77,6 +107,11 @@ Anyone can contribute. See [Contributing](CONTRIBUTING.md) for the fork-and-PR p
 ## Credits
 
 * [Majkey25](https://github.com/Majkey25) created the eighteen Pixel Horizons landscapes and the enhancements in the two adaptations.
+* Claude Opus 5.6 drew Lighthouse Cove, animated the paintings and added new details and motion to the other scenes. Codex integrated the artwork, palettes, controls, gallery and downloads.
+* [The Starry Night](https://commons.wikimedia.org/wiki/File%3AVan_Gogh_-_Starry_Night_-_Google_Art_Project.jpg) by Vincent van Gogh. Public domain reproduction from Wikimedia Commons.
+* [Café Terrace at Night](https://commons.wikimedia.org/wiki/File%3AVan_Gogh_-_Terrace_of_a_Caf%C3%A9_at_Night_%28Place_du_Forum%29_1888.jpg) by Vincent van Gogh. Public domain reproduction from Wikimedia Commons.
+* [Sunflowers](https://commons.wikimedia.org/wiki/File%3AVincent_van_Gogh_-_Sunflowers_%281888%2C_National_Gallery_London%29.jpg) by Vincent van Gogh. Public domain reproduction from Wikimedia Commons.
+* [Wheat Field with Cypresses](https://www.metmuseum.org/art/collection/search/436535) by Vincent van Gogh. The Metropolitan Museum of Art, Open Access.
 * **Fallout Terminal** is an unofficial fan theme inspired by Fallout's terminals. Its dial and radio tower are original vector drawings. It includes no game files.
 * **Pixel Quest Enhanced** builds on [Pixel Quest by Jonathon Sherrouse](https://github.com/Jonathon-Sherrouse/t3code-pixel-quest), shared with permission.
 * **Matrix Afterimage** builds on [Neo’s Terminal 1999](https://t3themes.com/themes/neo-terminal-1999/) by [rgolbs](https://github.com/rgolbs).
@@ -84,6 +119,16 @@ Anyone can contribute. See [Contributing](CONTRIBUTING.md) for the fork-and-PR p
 * The gallery uses [Jersey 10](https://github.com/google/fonts/tree/main/ofl/jersey10) by Sarah Cadigan-Fried under the [SIL Open Font License](assets/OFL.txt).
 
 ## Build the gallery
+
+The [Lighthouse Cove renderer](lighthouse/lighthouse.mjs) draws the scene frame by frame. To regenerate the artwork, run `node lighthouse/export.mjs` with Node.js 22 or later and FFmpeg with libwebp support. Add a color name such as `coral` to render only that pair. The gallery build uses the checked-in artwork and does not need these tools.
+
+Edit [the Lighthouse Cove palettes](lighthouse/palettes.json) or [its CSS](scene.css), then run `python3 controls.py --write` to regenerate the theme files.
+
+The [Van Gogh renderer](van-gogh/atelier.mjs) uses the source reproductions in this repository. Run `node van-gogh/export.mjs` with the same tools. You can append a single artwork key such as `starry-night`. The palette values and crop anchors live in [paintings.py](paintings.py).
+
+The [landscape renderer](motion/export.mjs) uses the original frames from commit `0dc9c27c6e94b7a55d288306fd6f8f6d8adc0bd2`. For this optional step, use a clone with that commit and Sharp 0.34.5 installed in the working directory. Run `node motion/export.mjs` or add a scene name such as `windmill-meadow`. The renderer writes an animated WebP and embeds AVIF stills in the JSON for reduced motion. The windmill animals keep their own animation in the JSON. Run `python3 controls.py --write` after rendering.
+
+After rendering Windmill Meadow, run `node motion/banner.mjs` to refresh the animated title above. It uses Sharp and the bundled Jersey 10 font.
 
 Edit [terminal.py](terminal.py) for the four palettes and [terminal.css](terminal.css) for screen styling. Run `python3 controls.py --write` to embed the SVG artwork and shared controls in the theme files. Run `python3 controls.py` to check the generated files without writing.
 

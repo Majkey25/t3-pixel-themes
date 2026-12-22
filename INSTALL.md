@@ -5,7 +5,15 @@
 3. Back up files with matching names outside the themes directory. Copy the contents of the extracted `themes` folder into it. Keep each animated WebP next to its JSON with the same base name. Fallout Terminal, Matrix Afterimage and Pixel Quest Enhanced are self-contained JSON files.
 4. Choose the theme in T3 Code settings. Switch appearance between Light and Dark to see both versions.
 
-For Fallout Terminal, install any or all of Green, Amber, Blue and White. Each color appears separately in the theme picker and uses static screen effects.
+For Lighthouse Cove, choose Sea Glass, Sun Gold, Coral or Violet. You can install all four. Keep the matching JSON and WebP files together for each color. Light mode shows daylight, and Dark mode shows the beacon at night.
+
+For Fallout Terminal, install any or all of Green, Amber, Blue and White. Each color appears separately in the theme picker. Screen effects follow the motion setting.
+
+For Van Gogh, choose The Starry Night, Café Terrace at Night, Sunflowers or Wheat Field with Cypresses. Each painting includes a separate light and dark interpretation.
+
+The full download uses 32 theme slots. If you have other themes in the directory, keep your favorites and install only the new pairs you want. T3 Code reads up to 32 files and 2 MiB of JSON from this directory. The background files have a separate limit.
+
+For one card per series, use the [optional import pack](https://majkey25.github.io/t3-pixel-themes/downloads/theme-collections.zip) and its import guide instead. The imported versions use compact animations for Lighthouse Cove and Van Gogh and take priority over matching folder themes.
 
 Use a T3 Code client with support for theme CSS and companion background files. If an animated scene stays still, check that its WebP is present and that the system allows animation. With reduced motion enabled, the landscapes hold still and the Matrix rain stops.
 
