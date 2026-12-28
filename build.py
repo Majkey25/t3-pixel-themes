@@ -3,7 +3,7 @@
 from hashlib import sha256
 import json
 from pathlib import Path
-from shutil import copyfile
+from shutil import copyfile, copyfileobj
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from controls import verify
@@ -18,6 +18,7 @@ SITE = ROOT / "_site"
 THEMES = ROOT / "themes"
 LITE = ROOT / "lite"  # the first, simpler drawings, for slower computers
 DOWNLOADS = SITE / "downloads"
+CHUNK_SIZE = 64 * 1024
 
 
 def package(name: str, files: list[Path], *, grouped: bool = False, compact: list[Path] = ()) -> str:
@@ -29,12 +30,20 @@ def package(name: str, files: list[Path], *, grouped: bool = False, compact: lis
             home = LITE if src.is_relative_to(LITE) else ROOT
             entry = ZipInfo(src.name if grouped else src.relative_to(home).as_posix())
             entry.external_attr = 0o100644 << 16
-            data = compact_theme(src, grouped) if src in compact else src.read_bytes()
-            archive.writestr(entry, data, compress_type=ZIP_DEFLATED)
+            entry.compress_type = ZIP_DEFLATED
+            if src in compact:
+                archive.writestr(entry, compact_theme(src, grouped))
+            else:
+                with src.open("rb") as source, archive.open(entry, "w") as target:
+                    copyfileobj(source, target, CHUNK_SIZE)
     with ZipFile(path) as archive:
         if archive.testzip() is not None:
             raise ValueError(f"Corrupt archive: {name}")
-    return f"{sha256(path.read_bytes()).hexdigest()}  {path.name}\n"
+    digest = sha256()
+    with path.open("rb") as stream:
+        while chunk := stream.read(CHUNK_SIZE):
+            digest.update(chunk)
+    return f"{digest.hexdigest()}  {path.name}\n"
 
 
 def background(src: Path) -> Path:
